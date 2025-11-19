@@ -1,0 +1,674 @@
+{% extends "base.html" %}
+
+{% block title %}New Hire - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<style>
+.hire-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.hire-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background: rgb(2, 32, 87);
+    padding: 1.5rem;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(2, 32, 87, 0.3);
+}
+
+.hire-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: white;
+}
+
+.hire-header .btn {
+    background: white;
+    color: rgb(2, 32, 87);
+    border: none;
+    font-weight: 600;
+}
+
+.hire-header .btn:hover {
+    background: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+.form-container {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.form-container h2 {
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+
+.form-container p {
+    color: #6c757d;
+    margin-bottom: 1.5rem;
+}
+</style>
+
+<div class="hire-page">
+    <div class="hire-header">
+        <h1>📝 New Hire Request for {{ role.role_name if role else role_name }}</h1>
+        <a href="/wpp-portal" class="btn">← Back to Portal</a>
+    </div>
+
+    <div class="form-container">
+        <h2>{{ role.role_name if role else role_name }}</h2>
+        <p>Add multiple positions with different requirements. Each row represents a separate position.</p>
+        
+        <div style="margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center;">
+            <button type="button" class="btn btn-success" onclick="addPositionRow()">+ Add Position Row</button>
+            <button type="button" class="btn btn-primary" onclick="openMultiHireModal()">📊 Upload Excel</button>
+            <a href="/download-template" class="btn btn-secondary" style="text-decoration: none;">📥 Download Template</a>
+        </div>
+
+        <form id="newHireForm">
+            <div style="overflow-x: auto;">
+                <table class="positions-table" id="positionsTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 150px;">Job Role</th>
+                            <th style="min-width: 200px;">Job Description</th>
+                            <th style="min-width: 200px;">Skills</th>
+                            <th style="min-width: 120px;">Experience</th>
+                            <th style="min-width: 100px;">Positions</th>
+                            <th style="min-width: 150px;">Location</th>
+                            <th style="min-width: 150px;">Remarks</th>
+                            <th style="min-width: 80px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positionsTableBody">
+                        <tr class="position-row" data-row-index="0">
+                            <td>
+                                <select class="form-control job-role-select" name="job_role_0" data-index="0" required>
+                                    <option value="">Select Job Role</option>
+                                </select>
+                                <input type="hidden" name="role_name_0" value="{{ role.role_name if role else role_name }}">
+                            </td>
+                            <td>
+                                <textarea class="form-control job-description-field" name="job_description_0" rows="2" required readonly>{{ role.job_description if role else '' }}</textarea>
+                            </td>
+                            <td>
+                                <textarea class="form-control skills-field" name="skills_0" rows="2" required readonly>{{ role.skills if role else '' }}</textarea>
+                            </td>
+                            <td>
+                                <select class="form-control" name="experience_0" required>
+                                    <option value="">Select</option>
+                                    <option value="Junior (0-2 years)">Junior (0-2 years)</option>
+                                    <option value="Intermediate (2-5 years)">Intermediate (2-5 years)</option>
+                                    <option value="Senior (5-8 years)">Senior (5-8 years)</option>
+                                    <option value="Specialist (8+ years)">Specialist (8+ years)</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" class="form-control" name="positions_0" min="1" value="1" required>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control" name="location_0" placeholder="India" required>
+                            </td>
+                            <td>
+                                <textarea class="form-control" name="remarks_0" rows="2">{{ role.remarks if role else '' }}</textarea>
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removePositionRow(0)" style="display:none;">Remove</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-group" style="margin-top: 2rem;">
+                <label>Submission Time</label>
+                <input type="text" class="form-control" id="submissionTime" readonly>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Submit All Positions</button>
+                <a href="/wpp-portal" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.positions-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.positions-table th,
+.positions-table td {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    vertical-align: top;
+}
+
+.positions-table th {
+    background: rgb(2, 32, 87);
+    color: white;
+    font-weight: 600;
+    text-align: left;
+}
+
+.positions-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.positions-table .form-control {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.positions-table textarea.form-control {
+    resize: vertical;
+    min-height: 60px;
+}
+
+.manager-checkboxes {
+    font-size: 0.85rem;
+}
+
+.manager-checkboxes label {
+    margin-bottom: 0.25rem;
+    cursor: pointer;
+}
+
+.manager-checkboxes input[type="checkbox"] {
+    margin-right: 0.25rem;
+}
+</style>
+
+<script>
+// Job roles data with descriptions and skills
+const jobRolesData = {
+    'Software Engineering': {
+        'Application Support Analyst': {
+            description: 'Provide technical support and troubleshooting for software applications, ensuring optimal performance and user satisfaction',
+            skills: 'Application Support, Troubleshooting, SQL, ITIL, Incident Management, Problem Solving'
+        },
+        'Backend Developer': {
+            description: 'Design and develop server-side logic, APIs, and database structures for web applications',
+            skills: 'Java, Python, Node.js, REST APIs, SQL, NoSQL, Microservices, Spring Boot'
+        },
+        'Frontend Developer': {
+            description: 'Create responsive and interactive user interfaces using modern web technologies',
+            skills: 'React, Angular, Vue.js, JavaScript, HTML5, CSS3, TypeScript, Responsive Design'
+        },
+        'Full Stack Engineer': {
+            description: 'Develop both client-side and server-side software, handling complete application development',
+            skills: 'React, Node.js, Java, Python, MongoDB, PostgreSQL, REST APIs, Docker, AWS'
+        },
+        'Principal Software Engineer': {
+            description: 'Lead technical architecture and design decisions, mentor teams, and drive engineering excellence',
+            skills: 'System Architecture, Microservices, Cloud (AWS/Azure), Leadership, Design Patterns, Scalability'
+        }
+    },
+    'Architecture and Experience Design': {
+        'Solutions Architect': {
+            description: 'Design comprehensive technical solutions that meet business requirements and technical constraints',
+            skills: 'Solution Design, Cloud Architecture, System Integration, AWS/Azure, Enterprise Architecture'
+        },
+        'Chief Architect': {
+            description: 'Define and oversee enterprise-wide technology architecture strategy and standards',
+            skills: 'Enterprise Architecture, Strategic Planning, Technology Leadership, TOGAF, Cloud Strategy'
+        },
+        'Cloud Architect': {
+            description: 'Design and implement cloud infrastructure and migration strategies',
+            skills: 'AWS, Azure, GCP, Cloud Migration, Infrastructure as Code, Terraform, Kubernetes'
+        },
+        'Chief Enterprise Architect': {
+            description: 'Lead enterprise architecture vision, governance, and transformation initiatives',
+            skills: 'Enterprise Architecture, Digital Transformation, TOGAF, Strategic Planning, Governance'
+        },
+        'Lead Solutions Architect': {
+            description: 'Guide solution architecture teams and ensure alignment with enterprise standards',
+            skills: 'Solution Architecture, Team Leadership, Cloud Platforms, Integration Patterns, Agile'
+        },
+        'UX Designer': {
+            description: 'Create intuitive and engaging user experiences through research and design',
+            skills: 'Figma, Adobe XD, User Research, Wireframing, Prototyping, Usability Testing, Design Thinking'
+        }
+    },
+    'DevOps & Quality Assurance': {
+        'DevOps Engineer': {
+            description: 'Implement and maintain CI/CD pipelines, automate infrastructure, and ensure system reliability',
+            skills: 'Jenkins, Docker, Kubernetes, Terraform, AWS/Azure, CI/CD, Linux, Python, Ansible'
+        },
+        'QA Engineer': {
+            description: 'Design and execute test strategies to ensure software quality and reliability',
+            skills: 'Test Automation, Selenium, JUnit, TestNG, API Testing, Performance Testing, Agile Testing'
+        },
+        'Cloud Engineer': {
+            description: 'Build, deploy, and manage cloud infrastructure and services',
+            skills: 'AWS, Azure, GCP, Terraform, CloudFormation, Networking, Security, Monitoring'
+        },
+        'NOC-SOC': {
+            description: 'Monitor network operations and security, respond to incidents and ensure system availability',
+            skills: 'Network Monitoring, Security Operations, Incident Response, SIEM, Splunk, Log Analysis'
+        }
+    },
+    'Data Analytics': {
+        'Data Scientist': {
+            description: 'Analyze complex data sets, build predictive models, and derive actionable insights',
+            skills: 'Python, R, Machine Learning, Statistics, SQL, TensorFlow, Pandas, Data Visualization'
+        },
+        'Data Engineer': {
+            description: 'Design and build data pipelines, ETL processes, and data infrastructure',
+            skills: 'Python, SQL, Spark, Kafka, Airflow, ETL, Data Warehousing, AWS/Azure Data Services'
+        },
+        'Cloud Data Architect': {
+            description: 'Design cloud-based data solutions and architecture for analytics and reporting',
+            skills: 'AWS Redshift, Azure Synapse, Snowflake, Data Modeling, ETL, Big Data, Cloud Architecture'
+        },
+        'Lead Data Scientist': {
+            description: 'Lead data science initiatives, mentor teams, and drive ML/AI strategy',
+            skills: 'Machine Learning, Deep Learning, Python, R, Team Leadership, MLOps, Model Deployment'
+        },
+        'Cloud Data Engineer': {
+            description: 'Build and maintain cloud-based data platforms and analytics solutions',
+            skills: 'AWS, Azure, Databricks, Spark, Python, SQL, Data Lakes, Real-time Processing'
+        }
+    },
+    'Delivery Including Agile': {
+        'Scrum Master': {
+            description: 'Facilitate Scrum ceremonies, remove impediments, and ensure team productivity',
+            skills: 'Scrum, Agile Methodologies, JIRA, Facilitation, Coaching, Sprint Planning, CSM Certified'
+        },
+        'Agile Coach': {
+            description: 'Guide organizations in Agile transformation and continuous improvement',
+            skills: 'Agile Coaching, Scrum, Kanban, SAFe, Change Management, Training, Facilitation'
+        },
+        'Program Manager': {
+            description: 'Oversee multiple projects, manage dependencies, and ensure program success',
+            skills: 'Program Management, Stakeholder Management, Risk Management, Budgeting, MS Project, PMP'
+        },
+        'Agile Project Manager': {
+            description: 'Manage projects using Agile methodologies, ensure delivery and stakeholder satisfaction',
+            skills: 'Agile, Scrum, Kanban, JIRA, Project Planning, Risk Management, Communication'
+        },
+        'Delivery Manager': {
+            description: 'Ensure successful delivery of projects, manage teams, and client relationships',
+            skills: 'Delivery Management, Team Leadership, Client Management, Agile, Resource Planning'
+        },
+        'Business Analyst': {
+            description: 'Analyze business requirements, document processes, and bridge business and technology',
+            skills: 'Requirements Gathering, Business Analysis, SQL, JIRA, Process Modeling, Stakeholder Management'
+        }
+    }
+};
+
+// Wait for DOM to be fully loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Display current time
+    const now = new Date().toLocaleString();
+    const submissionTimeEl = document.getElementById('submissionTime');
+    
+    if (submissionTimeEl) submissionTimeEl.value = now;
+    
+    // Populate initial job role dropdown
+    populateJobRoleDropdown(0);
+    
+    // Add change listener to initial dropdown
+    const initialSelect = document.querySelector('[name="job_role_0"]');
+    if (initialSelect) {
+        initialSelect.addEventListener('change', function() {
+            updateJobDetails(0);
+        });
+    }
+});
+
+// Function to get role name from hidden field
+function getRoleName(index) {
+    const roleNameField = document.querySelector(`[name="role_name_${index}"]`);
+    return roleNameField ? roleNameField.value : '';
+}
+
+// Function to populate job role dropdown based on role category
+function populateJobRoleDropdown(index) {
+    const roleName = getRoleName(index);
+    const selectElement = document.querySelector(`[name="job_role_${index}"]`);
+    
+    if (!selectElement || !roleName || !jobRolesData[roleName]) return;
+    
+    // Clear existing options except the first one
+    selectElement.innerHTML = '<option value="">Select Job Role</option>';
+    
+    // Add options for the specific role category
+    const roles = jobRolesData[roleName];
+    for (const [jobRole, data] of Object.entries(roles)) {
+        const option = document.createElement('option');
+        option.value = jobRole;
+        option.textContent = jobRole;
+        selectElement.appendChild(option);
+    }
+}
+
+// Function to update job description and skills when job role changes
+function updateJobDetails(index) {
+    const roleName = getRoleName(index);
+    const jobRoleSelect = document.querySelector(`[name="job_role_${index}"]`);
+    const jobDescField = document.querySelector(`[name="job_description_${index}"]`);
+    const skillsField = document.querySelector(`[name="skills_${index}"]`);
+    
+    if (!jobRoleSelect || !jobDescField || !skillsField) return;
+    
+    const selectedJobRole = jobRoleSelect.value;
+    
+    if (selectedJobRole && jobRolesData[roleName] && jobRolesData[roleName][selectedJobRole]) {
+        const data = jobRolesData[roleName][selectedJobRole];
+        jobDescField.value = data.description;
+        skillsField.value = data.skills;
+    } else {
+        jobDescField.value = '';
+        skillsField.value = '';
+    }
+}
+
+let rowCount = 1;
+
+function addPositionRow() {
+    const tbody = document.getElementById('positionsTableBody');
+    const newIndex = rowCount;
+    
+    const newRow = document.createElement('tr');
+    newRow.className = 'position-row';
+    newRow.setAttribute('data-row-index', newIndex);
+    newRow.innerHTML = `
+        <td>
+            <select class="form-control job-role-select" name="job_role_${newIndex}" data-index="${newIndex}" required>
+                <option value="">Select Job Role</option>
+            </select>
+            <input type="hidden" name="role_name_${newIndex}" value="{{ role.role_name if role else role_name }}">
+        </td>
+        <td>
+            <textarea class="form-control job-description-field" name="job_description_${newIndex}" rows="2" required readonly></textarea>
+        </td>
+        <td>
+            <textarea class="form-control skills-field" name="skills_${newIndex}" rows="2" required readonly></textarea>
+        </td>
+        <td>
+            <select class="form-control" name="experience_${newIndex}" required>
+                <option value="">Select</option>
+                <option value="Junior (0-2 years)">Junior (0-2 years)</option>
+                <option value="Intermediate (2-5 years)">Intermediate (2-5 years)</option>
+                <option value="Senior (5-8 years)">Senior (5-8 years)</option>
+                <option value="Specialist (8+ years)">Specialist (8+ years)</option>
+            </select>
+        </td>
+        <td>
+            <input type="number" class="form-control" name="positions_${newIndex}" min="1" value="1" required>
+        </td>
+        <td>
+            <input type="text" class="form-control" name="location_${newIndex}" placeholder="India" required>
+        </td>
+        <td>
+            <textarea class="form-control" name="remarks_${newIndex}" rows="2"></textarea>
+        </td>
+        <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removePositionRow(${newIndex})">Remove</button>
+        </td>
+    `;
+    
+    tbody.appendChild(newRow);
+    
+    // Populate the job role dropdown for the new row
+    populateJobRoleDropdown(newIndex);
+    
+    // Add change listener to the new dropdown
+    const newSelect = document.querySelector(`[name="job_role_${newIndex}"]`);
+    if (newSelect) {
+        newSelect.addEventListener('change', function() {
+            updateJobDetails(newIndex);
+        });
+    }
+    
+    rowCount++;
+    
+    // Show remove button on first row if more than one
+    if (rowCount > 1) {
+        const firstRemoveBtn = document.querySelector('[data-row-index="0"] .btn-danger');
+        if (firstRemoveBtn) firstRemoveBtn.style.display = 'inline-block';
+    }
+}
+
+function removePositionRow(index) {
+    const row = document.querySelector(`[data-row-index="${index}"]`);
+    if (row) {
+        row.remove();
+        rowCount--;
+        
+        // Hide remove button on first row if only one left
+        if (rowCount === 1) {
+            const firstRemoveBtn = document.querySelector('[data-row-index="0"] .btn-danger');
+            if (firstRemoveBtn) firstRemoveBtn.style.display = 'none';
+        }
+    }
+}
+
+document.getElementById('newHireForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const rows = document.querySelectorAll('.position-row');
+    const positionsData = [];
+    
+    rows.forEach(row => {
+        const index = row.getAttribute('data-row-index');
+        
+        positionsData.push({
+            role_name: row.querySelector(`[name="role_name_${index}"]`).value,
+            job_role: row.querySelector(`[name="job_role_${index}"]`).value,
+            job_description: row.querySelector(`[name="job_description_${index}"]`).value,
+            skills: row.querySelector(`[name="skills_${index}"]`).value,
+            experience: row.querySelector(`[name="experience_${index}"]`).value,
+            positions: parseInt(row.querySelector(`[name="positions_${index}"]`).value),
+            location: row.querySelector(`[name="location_${index}"]`).value,
+            remarks: row.querySelector(`[name="remarks_${index}"]`).value
+        });
+    });
+    
+    try {
+        const response = await fetch('/api/submit-role', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ positions_data: positionsData })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            window.location.href = '/wpp-portal';
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error submitting positions: ' + error.message);
+    }
+});
+
+// Multi-Hire Modal functions
+function openMultiHireModal() {
+    document.getElementById('multiHireModal').style.display = 'block';
+}
+
+function closeMultiHireModal() {
+    document.getElementById('multiHireModal').style.display = 'none';
+    document.getElementById('multiHireUploadForm').reset();
+}
+
+// Wait for DOM to be ready before attaching event listener
+document.addEventListener('DOMContentLoaded', function() {
+    const multiHireForm = document.getElementById('multiHireUploadForm');
+    if (!multiHireForm) {
+        console.error('multiHireUploadForm not found');
+        return;
+    }
+    
+    multiHireForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('excelFile');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        alert('Please select an Excel file');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('excel_file', file);
+    
+    try {
+        console.log('Uploading file:', file.name);
+        
+        const response = await fetch('/api/parse-excel', {
+            method: 'POST',
+            body: formData
+        });
+        
+        console.log('Response status:', response.status);
+        const data = await response.json();
+        console.log('Response data:', data);
+        
+        if (data.success) {
+            console.log('Positions received:', data.positions.length);
+            // Clear existing rows except the first one
+            const tbody = document.getElementById('positionsTableBody');
+            tbody.innerHTML = '';
+            rowCount = 0;
+            
+            // Populate table with Excel data
+            data.positions.forEach((position, index) => {
+                const newRow = document.createElement('tr');
+                newRow.className = 'position-row';
+                newRow.setAttribute('data-row-index', index);
+                
+                newRow.innerHTML = `
+                    <td>
+                        <select class="form-control job-role-select" name="job_role_${index}" data-index="${index}" required>
+                            <option value="">Select Job Role</option>
+                        </select>
+                        <input type="hidden" name="role_name_${index}" value="{{ role.role_name if role else role_name }}">
+                    </td>
+                    <td>
+                        <textarea class="form-control job-description-field" name="job_description_${index}" rows="2" required readonly>${position.job_description}</textarea>
+                    </td>
+                    <td>
+                        <textarea class="form-control skills-field" name="skills_${index}" rows="2" required readonly>${position.skills}</textarea>
+                    </td>
+                    <td>
+                        <select class="form-control" name="experience_${index}" required>
+                            <option value="${position.experience}" selected>${position.experience}</option>
+                            <option value="Junior (0-2 years)">Junior (0-2 years)</option>
+                            <option value="Intermediate (2-5 years)">Intermediate (2-5 years)</option>
+                            <option value="Senior (5-8 years)">Senior (5-8 years)</option>
+                            <option value="Specialist (8+ years)">Specialist (8+ years)</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" class="form-control" name="positions_${index}" min="1" value="${position.positions}" required>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control" name="location_${index}" value="${position.location}" placeholder="India" required>
+                    </td>
+                    <td>
+                        <textarea class="form-control" name="remarks_${index}" rows="2">${position.remarks || ''}</textarea>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removePositionRow(${index})">Remove</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(newRow);
+                
+                // Populate dropdown for this row
+                populateJobRoleDropdown(index);
+                
+                // Set the selected job role from Excel
+                const jobRoleSelect = document.querySelector(`[name="job_role_${index}"]`);
+                if (jobRoleSelect && position.job_role) {
+                    jobRoleSelect.value = position.job_role;
+                }
+                
+                // Add change listener
+                if (jobRoleSelect) {
+                    jobRoleSelect.addEventListener('change', function() {
+                        updateJobDetails(index);
+                    });
+                }
+                
+                rowCount++;
+                console.log(`Added row ${index + 1}:`, position.job_role);
+            });
+            
+            console.log('Total rows added:', rowCount);
+            closeMultiHireModal();
+            alert(`Successfully loaded ${data.positions.length} positions from Excel. Please review and submit.`);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error uploading file: ' + error.message);
+    }
+    });
+});
+</script>
+
+<!-- Multi-Hire Modal -->
+<div id="multiHireModal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h2>📊 Upload Excel for Multi-Hire</h2>
+            <span class="close" onclick="closeMultiHireModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div style="margin-bottom: 1.5rem; padding: 1rem; background: #e3f2fd; border-radius: 5px; border-left: 4px solid #667eea;">
+                <p style="margin: 0; color: #333; font-size: 0.95rem;">
+                    <strong>📋 Instructions:</strong><br>
+                    1. Download the Excel template<br>
+                    2. Fill in job role details (up to 10 roles)<br>
+                    3. Upload the completed Excel file<br>
+                    4. Review the populated positions in the table<br>
+                    5. Click "Submit All Positions" to create the roles
+                </p>
+            </div>
+            
+            <form id="multiHireUploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="excelFile">Upload Excel File</label>
+                    <input type="file" id="excelFile" name="excel_file" class="form-control" accept=".xlsx,.xls" required>
+                    <small style="color: #666; display: block; margin-top: 0.5rem;">Accepted formats: .xlsx, .xls</small>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Load Positions</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeMultiHireModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

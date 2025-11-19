@@ -1,0 +1,644 @@
+{% extends "base.html" %}
+
+{% block title %}Timesheet Management - WPP Media{% endblock %}
+
+{% block body_class %}timesheet-page{% endblock %}
+
+{% block content %}
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: 100vh;
+}
+
+.timesheet-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+/* Navbar */
+.timesheet-navbar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1rem 2rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.timesheet-navbar h1 {
+    color: white;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.navbar-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.btn {
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-back {
+    background: white;
+    color: #667eea;
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.9);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.btn-primary {
+    background: #28a745;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #218838;
+    transform: translateY(-2px);
+}
+
+.btn-secondary {
+    background: #17a2b8;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #138496;
+    transform: translateY(-2px);
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #333;
+}
+
+.btn-warning:hover {
+    background: #e0a800;
+    transform: translateY(-2px);
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333;
+}
+
+/* Content Area */
+.timesheet-content {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.content-header h2 {
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.8rem;
+}
+
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+}
+
+thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+thead th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #f8f9fa;
+}
+
+tbody td {
+    padding: 0.8rem 1rem;
+}
+
+tbody td input, tbody td select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+tbody td input:focus, tbody td select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+}
+
+.checkbox-cell {
+    text-align: center;
+    width: 50px;
+}
+
+.checkbox-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.action-cell {
+    text-align: center;
+    width: 80px;
+}
+
+/* Excel Upload Section */
+.excel-section {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    border: 2px dashed #667eea;
+}
+
+.excel-section h3 {
+    color: #667eea;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+}
+
+.excel-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.file-input-wrapper {
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+}
+
+.file-input-wrapper input[type="file"] {
+    position: absolute;
+    left: -9999px;
+}
+
+.file-input-label {
+    padding: 0.6rem 1.2rem;
+    background: #667eea;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+    display: inline-block;
+}
+
+.file-input-label:hover {
+    background: #5568d3;
+    transform: translateY(-2px);
+}
+
+.file-name {
+    color: #666;
+    font-style: italic;
+}
+
+/* Submit Section */
+.submit-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1.5rem;
+    border-top: 2px solid #e0e0e0;
+}
+
+.submit-info {
+    color: #666;
+    font-size: 0.95rem;
+}
+
+.submit-buttons {
+    display: flex;
+    gap: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .timesheet-navbar {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .content-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+    
+    .action-buttons, .excel-actions, .submit-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+.success-message {
+    background: #d4edda;
+    color: #155724;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    border: 1px solid #c3e6cb;
+    display: none;
+}
+
+.error-message {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    border: 1px solid #f5c6cb;
+    display: none;
+}
+</style>
+
+<div class="timesheet-container">
+    <!-- Navbar -->
+    <div class="timesheet-navbar">
+        <h1>📋 Timesheet Management</h1>
+        <div class="navbar-actions">
+            <a href="/tcs-timesheet" class="btn btn-warning">📊 Timesheet Status</a>
+            <a href="/tcs-portal" class="btn btn-back">← Back to Home</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="timesheet-content">
+        <div id="successMessage" class="success-message"></div>
+        <div id="errorMessage" class="error-message"></div>
+
+        <!-- Content Header -->
+        <div class="content-header">
+            <h2>Timesheet Entries</h2>
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="addNewRow()">➕ Add Row</button>
+                <button class="btn btn-secondary" onclick="clearAllRows()">🗑️ Clear All</button>
+            </div>
+        </div>
+
+        <!-- Excel Upload Section -->
+        <div class="excel-section">
+            <h3>📊 Excel Import</h3>
+            <div class="excel-actions">
+                <button class="btn btn-warning" onclick="generateTemplate()">📥 Download Template (10 Candidates)</button>
+                
+                <div class="file-input-wrapper">
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" onchange="handleFileUpload(event)">
+                    <label for="excelFile" class="file-input-label">📤 Upload Excel</label>
+                </div>
+                
+                <span class="file-name" id="fileName">No file selected</span>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table id="timesheetTable">
+                <thead>
+                    <tr>
+                        <th class="checkbox-cell">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                        </th>
+                        <th>Name</th>
+                        <th>Approver</th>
+                        <th>Billable Days</th>
+                        <th>Current Location</th>
+                        <th>Rate (USD)/Day</th>
+                        <th>Invoice Amount (USD)</th>
+                        <th class="action-cell">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="timesheetBody">
+                    <!-- Sample Row -->
+                    <tr>
+                        <td class="checkbox-cell">
+                            <input type="checkbox" class="row-checkbox" checked>
+                        </td>
+                        <td><input type="text" value="John Doe" placeholder="Enter name"></td>
+                        <td><input type="text" value="Jane Smith" placeholder="Enter approver"></td>
+                        <td><input type="number" value="22" placeholder="Days" min="0" onchange="calculateInvoice(this)"></td>
+                        <td><input type="text" value="New York" placeholder="Location"></td>
+                        <td><input type="number" value="180" placeholder="Rate" min="0" step="0.01" onchange="calculateInvoice(this)"></td>
+                        <td><input type="number" value="3960" placeholder="Amount" readonly style="background: #f0f0f0;"></td>
+                        <td class="action-cell">
+                            <button class="btn btn-danger" onclick="deleteRow(this)" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🗑️</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Submit Section -->
+        <div class="submit-section">
+            <div class="submit-info">
+                <strong>Total Rows:</strong> <span id="totalRows">1</span> | 
+                <strong>Selected:</strong> <span id="selectedRows">0</span>
+            </div>
+            <div class="submit-buttons">
+                <button class="btn btn-primary" onclick="submitSelected()">✅ Submit Selected</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// Update row counts
+function updateCounts() {
+    const totalRows = document.querySelectorAll('#timesheetBody tr').length;
+    const selectedRows = document.querySelectorAll('.row-checkbox:checked').length;
+    document.getElementById('totalRows').textContent = totalRows;
+    document.getElementById('selectedRows').textContent = selectedRows;
+}
+
+// Add new row
+function addNewRow() {
+    const tbody = document.getElementById('timesheetBody');
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `
+        <td class="checkbox-cell">
+            <input type="checkbox" class="row-checkbox" checked>
+        </td>
+        <td><input type="text" placeholder="Enter name"></td>
+        <td><input type="text" placeholder="Enter approver"></td>
+        <td><input type="number" placeholder="Days" min="0" onchange="calculateInvoice(this)"></td>
+        <td><input type="text" placeholder="Location"></td>
+        <td><input type="number" placeholder="Rate" min="0" step="0.01" onchange="calculateInvoice(this)"></td>
+        <td><input type="number" placeholder="Amount" readonly style="background: #f0f0f0;"></td>
+        <td class="action-cell">
+            <button class="btn btn-danger" onclick="deleteRow(this)" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🗑️</button>
+        </td>
+    `;
+    tbody.appendChild(newRow);
+    updateCounts();
+}
+
+// Delete row
+function deleteRow(button) {
+    if (confirm('Are you sure you want to delete this row?')) {
+        button.closest('tr').remove();
+        updateCounts();
+    }
+}
+
+// Clear all rows
+function clearAllRows() {
+    if (confirm('Are you sure you want to clear all rows?')) {
+        document.getElementById('timesheetBody').innerHTML = '';
+        updateCounts();
+    }
+}
+
+// Calculate invoice amount
+function calculateInvoice(input) {
+    const row = input.closest('tr');
+    const days = parseFloat(row.querySelector('td:nth-child(4) input').value) || 0;
+    const rate = parseFloat(row.querySelector('td:nth-child(6) input').value) || 0;
+    const invoiceAmount = days * rate;
+    row.querySelector('td:nth-child(7) input').value = invoiceAmount.toFixed(2);
+}
+
+// Toggle select all
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateCounts();
+}
+
+// Update counts when checkbox changes
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('row-checkbox')) {
+        updateCounts();
+    }
+});
+
+// Generate Excel template
+function generateTemplate() {
+    const templateData = [
+        ['Name', 'Approver', 'Billable Days', 'Current Location', 'Rate (USD)/Day'],
+        ['Alice Johnson', 'Michael Brown', '20', 'San Francisco', '180'],
+        ['Bob Williams', 'Sarah Davis', '22', 'Los Angeles', '180'],
+        ['Carol Martinez', 'David Wilson', '18', 'Chicago', '180'],
+        ['Daniel Garcia', 'Emily Taylor', '21', 'Houston', '180'],
+        ['Emma Rodriguez', 'James Anderson', '19', 'Phoenix', '180'],
+        ['Frank Lee', 'Linda Thomas', '23', 'Philadelphia', '180'],
+        ['Grace Kim', 'Robert Jackson', '20', 'San Antonio', '180'],
+        ['Henry Chen', 'Mary White', '22', 'San Diego', '180'],
+        ['Iris Patel', 'John Harris', '21', 'Dallas', '180'],
+        ['Jack Thompson', 'Patricia Martin', '20', 'Austin', '180']
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Timesheet Template');
+    XLSX.writeFile(wb, 'Timesheet_Template_10_Candidates.xlsx');
+    
+    showMessage('success', 'Template downloaded successfully!');
+}
+
+// Handle file upload
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    document.getElementById('fileName').textContent = file.name;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            
+            // Skip header row and populate table
+            const tbody = document.getElementById('timesheetBody');
+            tbody.innerHTML = ''; // Clear existing rows
+            
+            for (let i = 1; i < jsonData.length && i <= 10; i++) {
+                const row = jsonData[i];
+                if (row && row.length > 0) {
+                    const days = parseFloat(row[2]) || 0;
+                    const rate = parseFloat(row[4]) || 0;
+                    const invoiceAmount = days * rate;
+                    
+                    const newRow = document.createElement('tr');
+                    newRow.innerHTML = `
+                        <td class="checkbox-cell">
+                            <input type="checkbox" class="row-checkbox" checked>
+                        </td>
+                        <td><input type="text" value="${row[0] || ''}" placeholder="Enter name"></td>
+                        <td><input type="text" value="${row[1] || ''}" placeholder="Enter approver"></td>
+                        <td><input type="number" value="${row[2] || ''}" placeholder="Days" min="0" onchange="calculateInvoice(this)"></td>
+                        <td><input type="text" value="${row[3] || ''}" placeholder="Location"></td>
+                        <td><input type="number" value="${row[4] || ''}" placeholder="Rate" min="0" step="0.01" onchange="calculateInvoice(this)"></td>
+                        <td><input type="number" value="${invoiceAmount.toFixed(2)}" placeholder="Amount" readonly style="background: #f0f0f0;"></td>
+                        <td class="action-cell">
+                            <button class="btn btn-danger" onclick="deleteRow(this)" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(newRow);
+                }
+            }
+            
+            updateCounts();
+            showMessage('success', `Successfully imported ${tbody.children.length} rows from Excel!`);
+        } catch (error) {
+            showMessage('error', 'Error reading Excel file: ' + error.message);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// Submit selected rows
+async function submitSelected() {
+    const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+    if (selectedCheckboxes.length === 0) {
+        showMessage('error', 'Please select at least one row to submit!');
+        return;
+    }
+    
+    const data = [];
+    selectedCheckboxes.forEach(checkbox => {
+        const row = checkbox.closest('tr');
+        const rowData = {
+            name: row.querySelector('td:nth-child(2) input').value,
+            approver: row.querySelector('td:nth-child(3) input').value,
+            billableDays: parseFloat(row.querySelector('td:nth-child(4) input').value) || 0,
+            location: row.querySelector('td:nth-child(5) input').value,
+            rate: parseFloat(row.querySelector('td:nth-child(6) input').value) || 0,
+            invoiceAmount: parseFloat(row.querySelector('td:nth-child(7) input').value) || 0,
+            remark: '',
+            status: 'pending'
+        };
+        data.push(rowData);
+    });
+    
+    try {
+        const response = await fetch('/api/submit-timesheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ timesheets: data })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('success', `Successfully submitted ${data.length} timesheet(s) to WPP for approval!`);
+            
+            // Remove submitted rows
+            selectedCheckboxes.forEach(checkbox => {
+                checkbox.closest('tr').remove();
+            });
+            updateCounts();
+        } else {
+            showMessage('error', 'Error submitting timesheets: ' + result.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showMessage('error', 'Error submitting timesheets. Please try again.');
+    }
+}
+
+// Show message
+function showMessage(type, message) {
+    const successMsg = document.getElementById('successMessage');
+    const errorMsg = document.getElementById('errorMessage');
+    
+    if (type === 'success') {
+        successMsg.textContent = message;
+        successMsg.style.display = 'block';
+        errorMsg.style.display = 'none';
+        setTimeout(() => {
+            successMsg.style.display = 'none';
+        }, 5000);
+    } else {
+        errorMsg.textContent = message;
+        errorMsg.style.display = 'block';
+        successMsg.style.display = 'none';
+        setTimeout(() => {
+            errorMsg.style.display = 'none';
+        }, 5000);
+    }
+}
+
+// Initialize counts on page load
+updateCounts();
+
+// Set select all checkbox to checked on load
+document.getElementById('selectAll').checked = true;
+</script>
+{% endblock %}

@@ -1,0 +1,563 @@
+{% extends "base.html" %}
+
+{% block title %}DM Worklist - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<style>
+.dm-worklist-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.dm-worklist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.5rem;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.dm-worklist-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: white;
+}
+
+.dm-worklist-header .btn {
+    background: white;
+    color: #667eea;
+    border: none;
+    font-weight: 600;
+}
+
+.dm-worklist-header .btn:hover {
+    background: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+.worklist-info-box {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.worklist-info-box h2 {
+    color: #667eea;
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+}
+
+.worklist-info-box p {
+    color: #666;
+    margin: 0;
+}
+
+.search-filter-container {
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    flex: 2;
+    min-width: 300px;
+}
+
+.filter-box {
+    flex: 2;
+    display: flex;
+    gap: 1rem;
+}
+
+.filter-box select {
+    flex: 1;
+}
+
+.worklist-table-container {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.worklist-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.worklist-table th {
+    background: #667eea;
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #5568d3;
+}
+
+.worklist-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.worklist-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.worklist-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.paginated-hidden {
+    display: none !important;
+}
+
+.pagination-container {
+    padding: 1.25rem;
+    background: #f8f9fa;
+    border-top: 2px solid #d1d5db;
+}
+
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: #666;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.pagination-buttons button {
+    min-width: 40px;
+}
+
+.pagination-buttons button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination-buttons span {
+    padding: 0 0.5rem;
+    color: #666;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.empty-state p {
+    color: #666;
+    font-size: 1.1rem;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 10px 10px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.modal-header .close {
+    color: white;
+    font-size: 2rem;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-header .close:hover {
+    opacity: 0.8;
+}
+
+.modal-body {
+    padding: 2rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+}
+</style>
+
+<div class="dm-worklist-page">
+    <div class="dm-worklist-header">
+        <h1>📋 Delivery Manager Worklist</h1>
+        <a href="/tcs-portal" class="btn">← Back to TCS Portal</a>
+    </div>
+
+    <div class="worklist-info-box">
+        <h2>WPP Approved Candidates ({{ candidates|length }})</h2>
+        <p>These candidates have been approved by WPP. Schedule interviews for them.</p>
+    </div>
+        
+    {% if candidates %}
+    <div class="search-filter-container">
+        <div class="search-box">
+            <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search by candidate name...">
+        </div>
+        <div class="filter-box">
+            <select id="roleFilter" class="form-control">
+                <option value="">All Roles</option>
+            </select>
+            <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+        </div>
+    </div>
+    
+    <div class="worklist-table-container">
+        <table class="worklist-table">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Role</th>
+                    <th>Experience</th>
+                    <th>Profile Link</th>
+                    <th>Submitted Date & Time</th>
+                    <th>WPP Recommended Interview Dates</th>
+                    <th>Resume</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in candidates %}
+                <tr>
+                    <td><strong>{{ candidate.name }}</strong></td>
+                    <td>{{ candidate.role.role_name }}</td>
+                    <td>{{ candidate.experience }}</td>
+                    <td>
+                        {% if candidate.profile_link %}
+                        <a href="{{ candidate.profile_link }}" target="_blank" class="btn btn-link btn-sm">View Profile</a>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ candidate.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if candidate.interview_date_range_start and candidate.interview_date_range_end %}
+                        <span style="color: #667eea; font-weight: 600;">
+                            {{ candidate.interview_date_range_start }} to {{ candidate.interview_date_range_end }}
+                        </span>
+                        {% else %}
+                        <span style="color: #999;">Not specified</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/preview-resume/{{ candidate.id }}" class="btn btn-info btn-sm">
+                            👁️ Preview Resume
+                        </a>
+                    </td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="openScheduleModal({{ candidate.id }})">
+                            📅 Schedule Interview
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="pagination-container" id="paginationContainer"></div>
+    </div>
+    
+    {% else %}
+    <div class="empty-state">
+        <p>✅ No customer-approved candidates waiting for interview scheduling.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Schedule Interview Modal -->
+<div id="scheduleModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Schedule Interview</h2>
+            <span class="close" onclick="closeScheduleModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="scheduleForm">
+                <input type="hidden" id="scheduleCandidateId">
+                
+                <div class="form-group">
+                    <label for="interviewDate">Interview Date</label>
+                    <input type="date" id="interviewDate" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="interviewTime">Interview Time</label>
+                    <input type="time" id="interviewTime" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="interviewTimezone">Timezone</label>
+                    <select id="interviewTimezone" class="form-control" required>
+                        <option value="IST">IST (Indian Standard Time - UTC+5:30)</option>
+                        <option value="GMT">GMT (Greenwich Mean Time - UTC+0)</option>
+                        <option value="EST">EST (Eastern Standard Time - UTC-5)</option>
+                        <option value="CST">CST (Central Standard Time - UTC-6)</option>
+                        <option value="MST">MST (Mountain Standard Time - UTC-7)</option>
+                        <option value="PST">PST (Pacific Standard Time - UTC-8)</option>
+                        <option value="CET">CET (Central European Time - UTC+1)</option>
+                        <option value="JST">JST (Japan Standard Time - UTC+9)</option>
+                        <option value="AEST">AEST (Australian Eastern Standard Time - UTC+10)</option>
+                        <option value="NZST">NZST (New Zealand Standard Time - UTC+12)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="meetingLink">Meeting Link (Teams/Zoom/Google Meet)</label>
+                    <input type="url" id="meetingLink" class="form-control" 
+                           placeholder="https://teams.microsoft.com/..." required>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Schedule</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeScheduleModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openScheduleModal(candidateId) {
+    document.getElementById('scheduleCandidateId').value = candidateId;
+    document.getElementById('scheduleModal').style.display = 'block';
+}
+
+function closeScheduleModal() {
+    document.getElementById('scheduleModal').style.display = 'none';
+    document.getElementById('scheduleForm').reset();
+}
+
+document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const candidateId = document.getElementById('scheduleCandidateId').value;
+    const date = document.getElementById('interviewDate').value;
+    const time = document.getElementById('interviewTime').value;
+    const timezone = document.getElementById('interviewTimezone').value;
+    const meeting_link = document.getElementById('meetingLink').value;
+    
+    try {
+        const response = await fetch(`/api/candidate/${candidateId}/schedule-interview`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ date, time, timezone, meeting_link })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            closeScheduleModal();
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+window.onclick = function(event) {
+    const scheduleModal = document.getElementById('scheduleModal');
+    if (event.target == scheduleModal) {
+        closeScheduleModal();
+    }
+}
+
+// Populate role filter
+document.addEventListener('DOMContentLoaded', function() {
+    const roleFilter = document.getElementById('roleFilter');
+    const roles = new Set();
+    document.querySelectorAll('.worklist-table tbody tr').forEach(row => {
+        const role = row.cells[1].textContent.trim();
+        roles.add(role);
+    });
+    roles.forEach(role => {
+        const option = document.createElement('option');
+        option.value = role;
+        option.textContent = role;
+        roleFilter.appendChild(option);
+    });
+    
+    // Initialize pagination
+    paginateTable();
+});
+
+// Search and filter functionality
+const searchInput = document.getElementById('searchInput');
+const roleFilter = document.getElementById('roleFilter');
+
+if (searchInput) {
+    searchInput.addEventListener('keyup', filterTable);
+}
+if (roleFilter) {
+    roleFilter.addEventListener('change', filterTable);
+}
+
+function filterTable() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const roleValue = roleFilter.value;
+    
+    const rows = document.querySelectorAll('.worklist-table tbody tr');
+    rows.forEach(row => {
+        const name = row.cells[0].textContent.toLowerCase();
+        const role = row.cells[1].textContent;
+        
+        const matchesSearch = name.includes(searchTerm);
+        const matchesRole = !roleValue || role === roleValue;
+        
+        if (matchesSearch && matchesRole) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    
+    paginateTable();
+}
+
+function clearFilters() {
+    searchInput.value = '';
+    roleFilter.value = '';
+    filterTable();
+}
+
+// Pagination
+let currentPage = 1;
+const rowsPerPage = 10;
+
+function paginateTable() {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    // Hide all rows
+    rows.forEach(row => row.classList.add('paginated-hidden'));
+    
+    // Show only current page rows
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    rows.slice(start, end).forEach(row => row.classList.remove('paginated-hidden'));
+    
+    // Update pagination controls
+    updatePaginationControls(totalPages, rows.length);
+}
+
+function updatePaginationControls(totalPages, totalRows) {
+    const container = document.getElementById('paginationContainer');
+    if (!container || totalRows === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '<div class="pagination">';
+    html += `<span class="pagination-info">Showing ${Math.min((currentPage - 1) * rowsPerPage + 1, totalRows)} to ${Math.min(currentPage * rowsPerPage, totalRows)} of ${totalRows} entries</span>`;
+    html += '<div class="pagination-buttons">';
+    
+    // Previous button
+    html += `<button class="btn btn-sm ${currentPage === 1 ? 'disabled' : ''}" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
+    
+    // Page numbers
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+            html += `<button class="btn btn-sm ${i === currentPage ? 'btn-primary' : ''}" onclick="changePage(${i})">${i}</button>`;
+        } else if (i === currentPage - 3 || i === currentPage + 3) {
+            html += '<span>...</span>';
+        }
+    }
+    
+    // Next button
+    html += `<button class="btn btn-sm ${currentPage === totalPages ? 'disabled' : ''}" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
+    
+    html += '</div></div>';
+    container.innerHTML = html;
+}
+
+function changePage(page) {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    if (page < 1 || page > totalPages) return;
+    
+    currentPage = page;
+    paginateTable();
+}
+</script>
+{% endblock %}

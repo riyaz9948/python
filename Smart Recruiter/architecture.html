@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>app.py - Method Visualization</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #5D2E8C;
+            --secondary-color: #2962FF;
+            --accent-color: #00C853;
+            --background-color: #f8f9fa;
+            --card-bg-color: #ffffff;
+            --text-color: #333333;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 i {
+            margin-right: 10px;
+            font-size: 24px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls-container {
+            background-color: var(--card-bg-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-color);
+        }
+
+        .controls input,
+        .controls select {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: var(--border-radius);
+            background-color: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        button i {
+            margin-right: 8px;
+        }
+
+        button.secondary {
+            background-color: var(--secondary-color);
+        }
+
+        button.accent {
+            background-color: var(--accent-color);
+        }
+
+        .diagram-container {
+            background-color: var(--card-bg-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 20px;
+            overflow: auto;
+            flex: 1;
+            min-height: 600px;
+            position: relative;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        .zoom-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        .zoom-controls button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .zoom-controls button i {
+            margin: 0;
+        }
+
+        .theme-switch {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        footer {
+            background-color: var(--card-bg-color);
+            padding: 15px;
+            text-align: center;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+            margin-top: 20px;
+        }
+
+        /* Dark theme */
+        body.dark-mode {
+            --primary-color: #9C64FE;
+            --secondary-color: #448AFF;
+            --accent-color: #4CD964;
+            --background-color: #121212;
+            --card-bg-color: #1E1E1E;
+            --text-color: #E0E0E0;
+        }
+
+        /* Loading indicator */
+        .loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            z-index: 100;
+        }
+
+        .loading i {
+            animation: spin 1s infinite linear;
+            font-size: 48px;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="theme-switch" id="themeSwitch" title="Toggle dark mode">
+        <i class="fas fa-moon"></i>
+    </div>
+
+    <header>
+        <h1><i class="fas fa-project-diagram"></i> app.py Method Visualization</h1>
+    </header>
+
+    <div class="container">
+        <div class="controls-container">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="searchInput"><i class="fas fa-search"></i> Search Methods</label>
+                    <input type="text" id="searchInput" placeholder="Type to search methods...">
+                </div>
+
+                <div class="control-group">
+                    <label for="moduleFilter"><i class="fas fa-filter"></i> Filter by Module</label>
+                    <select id="moduleFilter">
+                        <option value="">All Modules</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button id="expandAll"><i class="fas fa-expand-arrows-alt"></i> Expand All</button>
+                    <button id="collapseAll" class="secondary"><i class="fas fa-compress-arrows-alt"></i> Collapse All</button>
+                    <button id="downloadSVG" class="accent"><i class="fas fa-download"></i> Download SVG</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="diagram-container">
+            <div class="loading">
+                <i class="fas fa-spinner"></i>
+            </div>
+            <div class="mermaid" id="mermaidGraph">
+flowchart LR
+    %% Node definitions with styling
+    title("fa:fa-project-diagram Python Method Visualization"):::title
+    subgraph mod0["fa:fa-cube app"]
+        direction TB
+        subgraph func0["fa:fa-sitemap Module Functions"]
+            node0["fa:fa-code-branch get_ist_now"]:::method
+            node1["fa:fa-code-branch to_ist"]:::method
+            node2["fa:fa-code-branch wpp_login_required"]:::method
+            node3["fa:fa-code-branch tcs_login_required"]:::method
+            node4["fa:fa-code-branch get_role_icon"]:::method
+            node5["fa:fa-code-branch calculate_sla_days"]:::method
+            node6["fa:fa-code-branch calculate_sla_weekdays"]:::method
+            node7["fa:fa-code-branch init_db"]:::method
+            node8["fa:fa-code-branch get_current_month_stats"]:::method
+            node9["fa:fa-star index"]:::decorated
+            node10["fa:fa-star wpp_login"]:::decorated
+            node11["fa:fa-star tcs_login"]:::decorated
+            node12["fa:fa-star api_wpp_login"]:::decorated
+            node13["fa:fa-star api_tcs_login"]:::decorated
+            node14["fa:fa-star logout"]:::decorated
+            node15["fa:fa-star wpp_portal"]:::decorated
+            node16["fa:fa-star tcs_portal"]:::decorated
+            node17["fa:fa-star customer_portal"]:::decorated
+            node18["fa:fa-star role_details"]:::decorated
+            node19["fa:fa-star submit_role"]:::decorated
+            node20["fa:fa-star download_template"]:::decorated
+            node21["fa:fa-star parse_excel"]:::decorated
+            node22["fa:fa-star add_new_role"]:::decorated
+            node23["fa:fa-star delete_role"]:::decorated
+            node24["fa:fa-star send_hire_notification"]:::decorated
+            node25["fa:fa-star delivery_manager"]:::decorated
+            node26["fa:fa-star apply_role"]:::decorated
+            node27["fa:fa-star submit_candidate"]:::decorated
+            node28["fa:fa-star dm_worklist"]:::decorated
+            node29["fa:fa-star review_candidate"]:::decorated
+            node30["fa:fa-star schedule_interview"]:::decorated
+            node31["fa:fa-star hire_candidate"]:::decorated
+            node32["fa:fa-star reschedule_interview"]:::decorated
+            node33["fa:fa-star acknowledge_hire"]:::decorated
+            node34["fa:fa-star customer_worklist"]:::decorated
+            node35["fa:fa-star tcs_status"]:::decorated
+            node36["fa:fa-star get_candidates"]:::decorated
+            node37["fa:fa-star workflow"]:::decorated
+            node38["fa:fa-star flowchart"]:::decorated
+            node39["fa:fa-star timesheet"]:::decorated
+            node40["fa:fa-star wpp_timesheet"]:::decorated
+            node41["fa:fa-star tcs_timesheet"]:::decorated
+            node42["fa:fa-star download_file"]:::decorated
+            node43["fa:fa-star submissions"]:::decorated
+            node44["fa:fa-star preview_resume"]:::decorated
+            node45["fa:fa-star customer_review"]:::decorated
+            node46["fa:fa-star final_review"]:::decorated
+            node47["fa:fa-star get_role_submissions"]:::decorated
+            node48["fa:fa-star get_role_submissions_detailed"]:::decorated
+            node49["fa:fa-star get_monthly_stats"]:::decorated
+            node50["fa:fa-star get_role_hire_count"]:::decorated
+            node51["fa:fa-star submit_timesheets"]:::decorated
+            node52["fa:fa-star get_pending_timesheets"]:::decorated
+            node53["fa:fa-star get_all_timesheets"]:::decorated
+            node54["fa:fa-star approve_timesheets"]:::decorated
+            node55["fa:fa-star get_timesheet_status"]:::decorated
+            node56["fa:fa-star get_role_counts"]:::decorated
+            node57["fa:fa-star get_acknowledged_hires"]:::decorated
+            node58["fa:fa-star get_scheduled_candidates"]:::decorated
+            node59["fa:fa-star get_onboarded_candidates"]:::decorated
+            node60["fa:fa-star decorated_function"]:::decorated
+            node61["fa:fa-code-branch format_timesheet"]:::method
+        end
+    end
+    subgraph legend["Legend"]
+        l1["fa:fa-play-circle Constructor"]:::constructor
+        l2["fa:fa-code-branch Method"]:::method
+        l3["fa:fa-bolt Async Method"]:::async
+        l4["fa:fa-lock Property"]:::property
+        l5["fa:fa-cog Static Method"]:::static
+        l6["fa:fa-key Private Method"]:::private
+        l7["fa:fa-star Decorated Method"]:::decorated
+    end
+
+    %% Connections between methods
+    node8 --> node5
+    node8 --> node6
+    node15 --> node8
+    node16 --> node8
+    node37 --> node5
+    node37 --> node6
+    node49 --> node5
+    node49 --> node6
+    node53 --> node61
+
+    %% Styling
+    style title color:#ffffff, fill:#5D2E8C, stroke:#5D2E8C, stroke-width:0px, font-size:18px
+    classDef constructor color:#ffffff, fill:#E53935, stroke:#EF5350
+    classDef method color:#ffffff, fill:#00C853, stroke:#4CD964
+    classDef async color:#ffffff, fill:#AA00FF, stroke:#CE93D8
+    classDef property color:#ffffff, fill:#FF6D00, stroke:#FFAB40
+    classDef static color:#ffffff, fill:#00B0FF, stroke:#80D8FF
+    classDef private color:#ffffff, fill:#757575, stroke:#BDBDBD
+    classDef decorated color:#ffffff, fill:#2962FF, stroke:#5C8AFF
+            </div>
+        </div>
+    </div>
+
+    <div class="zoom-controls">
+        <button id="zoomIn" title="Zoom In"><i class="fas fa-plus"></i></button>
+        <button id="zoomOut" title="Zoom Out"><i class="fas fa-minus"></i></button>
+        <button id="resetZoom" title="Reset Zoom"><i class="fas fa-sync-alt"></i></button>
+    </div>
+
+    <footer>
+        Generated by Python Method Visualization Tool
+    </footer>
+
+    <script>
+        // Initialize Mermaid with advanced config
+        mermaid.initialize({
+            startOnLoad: true,
+            securityLevel: 'loose',
+            theme: 'default',
+            logLevel: 'error',
+            flowchart: {
+                useMaxWidth: false,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Hide loading indicator when mermaid finishes rendering
+            mermaid.contentLoaded();
+            setTimeout(() => {
+                document.querySelector('.loading').style.display = 'none';
+                initializeUI();
+            }, 1000);
+        });
+
+        function initializeUI() {
+            const svgDocument = document.querySelector('.mermaid svg');
+            const searchInput = document.getElementById('searchInput');
+            const moduleSelect = document.getElementById('moduleFilter');
+            const expandAll = document.getElementById('expandAll');
+            const collapseAll = document.getElementById('collapseAll');
+            const downloadSVG = document.getElementById('downloadSVG');
+            const zoomIn = document.getElementById('zoomIn');
+            const zoomOut = document.getElementById('zoomOut');
+            const resetZoom = document.getElementById('resetZoom');
+            const themeSwitch = document.getElementById('themeSwitch');
+
+            if (!svgDocument) return;
+
+            // Populate module filter
+            const modules = Array.from(svgDocument.querySelectorAll('g.cluster[id^="flowchart-mod"]'))
+                .map(g => {
+                    const label = g.querySelector('.nodeLabel');
+                    return label ? label.textContent.trim().replace('fa:fa-cube ', '') : '';
+                })
+                .filter(Boolean);
+
+            modules.forEach(module => {
+                const option = document.createElement('option');
+                option.value = module;
+                option.textContent = module;
+                moduleSelect.appendChild(option);
+            });
+
+            // Search functionality
+            searchInput.addEventListener('input', () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                highlightMatchingNodes(searchTerm);
+            });
+
+            function highlightMatchingNodes(searchTerm) {
+                const allNodes = svgDocument.querySelectorAll('.node');
+
+                allNodes.forEach(node => {
+                    const label = node.querySelector('.nodeLabel');
+                    const text = label ? label.textContent.trim() : '';
+                    const match = text.toLowerCase().includes(searchTerm);
+
+                    // Clear existing highlights and styles
+                    node.classList.remove('highlight');
+                    node.style.opacity = '';
+
+                    if (searchTerm && !match) {
+                        node.style.opacity = '0.3';
+                    } else if (searchTerm && match) {
+                        node.style.opacity = '1';
+                        // Add a subtle animation effect
+                        node.style.filter = 'drop-shadow(0 0 8px var(--primary-color))';
+                    } else {
+                        node.style.filter = '';
+                    }
+                });
+            }
+
+            // Module filtering
+            moduleSelect.addEventListener('change', () => {
+                const selectedModule = moduleSelect.value;
+                filterByModule(selectedModule);
+            });
+
+            function filterByModule(moduleName) {
+                const clusters = svgDocument.querySelectorAll('g.cluster[id^="flowchart-mod"]');
+
+                clusters.forEach(cluster => {
+                    const label = cluster.querySelector('.nodeLabel');
+                    const clusterModule = label ? label.textContent.trim().replace('fa:fa-cube ', '') : '';
+
+                    if (!moduleName || clusterModule === moduleName) {
+                        cluster.style.opacity = '1';
+                    } else {
+                        cluster.style.opacity = '0.3';
+                    }
+                });
+            }
+
+            // Expand/collapse functionality
+            expandAll.addEventListener('click', () => {
+                const clusters = svgDocument.querySelectorAll('g.cluster');
+                clusters.forEach(cluster => {
+                    cluster.style.opacity = '1';
+                    cluster.style.display = 'block';
+                });
+            });
+
+            collapseAll.addEventListener('click', () => {
+                // Keep module clusters visible but collapse class clusters
+                const classClusters = svgDocument.querySelectorAll('g.cluster[id^="flowchart-cls"], g.cluster[id^="flowchart-func"]');
+                classClusters.forEach(cluster => {
+                    cluster.style.display = 'none';
+                });
+            });
+
+            // SVG download
+            downloadSVG.addEventListener('click', () => {
+                // Create a clean copy of the SVG
+                const svgCopy = svgDocument.cloneNode(true);
+
+                // Set explicit width and height if needed
+                svgCopy.setAttribute('width', svgDocument.getBBox().width);
+                svgCopy.setAttribute('height', svgDocument.getBBox().height);
+
+                // Convert to a data URL
+                const svgData = new XMLSerializer().serializeToString(svgCopy);
+                const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
+                const svgUrl = URL.createObjectURL(svgBlob);
+
+                // Create and trigger download
+                const downloadLink = document.createElement('a');
+                downloadLink.href = svgUrl;
+                downloadLink.download = 'app.py_methods.svg';
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                URL.revokeObjectURL(svgUrl);
+            });
+
+            // Zoom controls
+            let zoomLevel = 1;
+            const svgContainer = svgDocument.parentElement;
+
+            zoomIn.addEventListener('click', () => {
+                zoomLevel = Math.min(zoomLevel * 1.2, 5); // Max zoom: 5x
+                applyZoom();
+            });
+
+            zoomOut.addEventListener('click', () => {
+                zoomLevel = Math.max(zoomLevel / 1.2, 0.2); // Min zoom: 0.2x
+                applyZoom();
+            });
+
+            resetZoom.addEventListener('click', () => {
+                zoomLevel = 1;
+                applyZoom();
+            });
+
+            function applyZoom() {
+                svgDocument.style.transform = `scale(${zoomLevel})`;
+                svgDocument.style.transformOrigin = 'top left';
+            }
+
+            // Theme toggle
+            let darkMode = false;
+
+            themeSwitch.addEventListener('click', () => {
+                darkMode = !darkMode;
+                document.body.classList.toggle('dark-mode', darkMode);
+                themeSwitch.innerHTML = darkMode 
+                    ? '<i class="fas fa-sun"></i>' 
+                    : '<i class="fas fa-moon"></i>';
+            });
+        }
+    </script>
+</body>
+</html>

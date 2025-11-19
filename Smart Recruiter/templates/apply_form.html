@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}Apply for {{ role.role_name }} - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>{{ role.role_name }}</h1>
+        <a href="/tcs-portal" class="btn btn-secondary">Back to TCS Portal</a>
+    </div>
+
+    {% if hires|length > 0 %}
+    <!-- Job Role Navigation Tabs -->
+    <div class="hire-tabs-container" style="margin: 2rem 0;">
+        <ul class="hire-tabs" style="display: flex; list-style: none; padding: 0; margin: 0; border-bottom: 2px solid rgb(2, 32, 87); gap: 0.5rem; flex-wrap: wrap;">
+            {% for hire in hires %}
+            <li>
+                <button class="hire-tab {% if loop.first %}active{% endif %}" 
+                        onclick="showHire({{ hire.id }})" 
+                        data-hire-id="{{ hire.id }}"
+                        style="padding: 0.75rem 1.5rem; border: none; background: {% if loop.first %}rgb(2, 32, 87){% else %}#f0f0f0{% endif %}; color: {% if loop.first %}white{% else %}#333{% endif %}; cursor: pointer; font-weight: 600; border-radius: 8px 8px 0 0; transition: all 0.3s;">
+                    {{ hire.job_role }}
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- Hire Details Boxes -->
+    {% for hire in hires %}
+    <div class="hire-details" id="hire-{{ hire.id }}" style="{% if not loop.first %}display: none;{% endif %}">
+        <div class="role-info-box">
+            <h3>{{ hire.job_role }} - Requirements</h3>
+            <p><strong>Description:</strong> {{ hire.job_description }}</p>
+            <p><strong>Required Skills:</strong> {{ hire.skills }}</p>
+            <p><strong>Experience:</strong> {{ hire.experience }}</p>
+            <p><strong>Positions Available:</strong> {{ hire.positions }}</p>
+            {% if hire.remarks %}
+            <p><strong>Remarks:</strong> {{ hire.remarks }}</p>
+            {% endif %}
+        </div>
+
+        {% if not hire.acknowledged %}
+        <div class="email-box" style="margin: 2rem 0; padding: 2rem; background: #ffffff; border: 2px solid rgb(2, 32, 87); border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <div style="display: flex; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #e9ecef;">
+                <span style="font-size: 2em; margin-right: 1rem;">📧</span>
+                <h4 style="color: rgb(2, 32, 87); margin: 0;">Acknowledgement Email - {{ hire.job_role }}</h4>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <label style="font-weight: 600; color: #495057; display: block; margin-bottom: 0.5rem;">To:</label>
+                <input type="text" value="WPP Team" class="form-control" readonly style="background: #f8f9fa;">
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <label style="font-weight: 600; color: #495057; display: block; margin-bottom: 0.5rem;">Subject:</label>
+                <input type="text" id="emailSubject_{{ hire.id }}" value="Acknowledgement - {{ role.role_name }} - {{ hire.job_role }}" class="form-control">
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="font-weight: 600; color: #495057; display: block; margin-bottom: 0.5rem;">Message:</label>
+                <textarea id="emailMessage_{{ hire.id }}" class="form-control" rows="4" style="resize: vertical;">Dear WPP Team,
+
+We acknowledge the requirement for {{ role.role_name }} - {{ hire.job_role }} ({{ hire.positions }} positions). We will soon update the profiles that match your requirements.
+
+Thank you for your patience.
+
+Best regards,
+TCS Team</textarea>
+            </div>
+            
+            <button type="button" class="btn btn-primary btn-lg" onclick="sendAcknowledgement({{ hire.id }})">
+                📨 Send Email Notification
+            </button>
+        </div>
+        {% else %}
+        <div class="alert alert-success" style="margin: 2rem 0; padding: 1.5rem; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 10px;">
+            <h4 style="color: #155724; margin-bottom: 0.5rem;">✅ Acknowledgement Sent - {{ hire.job_role }}</h4>
+            <p style="color: #155724; margin: 0;">WPP has been notified for this position request.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="role-info-box">
+        <h3>Role Details</h3>
+        <p><strong>Description:</strong> {{ role.job_description }}</p>
+        <p><strong>Required Skills:</strong> {{ role.skills }}</p>
+        <p><strong>Experience:</strong> {{ role.experience }}</p>
+        <p><strong>Positions Available:</strong> {{ role.positions }}</p>
+    </div>
+    {% endif %}
+
+    <div class="form-container">
+        <h2>Application Form</h2>
+        <p style="color: #666; margin-bottom: 2rem;">Submit candidates for each position. Table shows rows equal to number of positions available.</p>
+        
+        <div style="margin-bottom: 1rem;">
+            <button type="button" class="btn btn-success" onclick="addCandidateRow()">+ Add Candidate Row</button>
+        </div>
+
+        <form id="applicationForm" enctype="multipart/form-data">
+            <input type="hidden" name="role_id" value="{{ role.id }}">
+            <input type="hidden" name="hire_id" id="selectedHireId" value="{% if hires|length > 0 %}{{ hires[0].id }}{% endif %}">
+            
+            <div style="overflow-x: auto;">
+                <table class="candidates-table" id="candidatesTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 150px;">Candidate Name</th>
+                            <th style="min-width: 180px;">Email</th>
+                            <th style="min-width: 120px;">Experience</th>
+                            <th style="min-width: 200px;">Profile Link (Optional)</th>
+                            <th style="min-width: 200px;">Resume</th>
+                            <th style="min-width: 80px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="candidatesTableBody">
+                        <!-- Initial rows will be generated based on positions -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions" style="margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary">Submit All Candidates</button>
+                <a href="/tcs-portal" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.candidates-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.candidates-table th,
+.candidates-table td {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    vertical-align: middle;
+}
+
+.candidates-table th {
+    background: rgb(2, 32, 87);
+    color: white;
+    font-weight: 600;
+    text-align: left;
+}
+
+.candidates-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.candidates-table .form-control {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.candidates-table input[type="file"] {
+    font-size: 0.85rem;
+}
+</style>
+
+<script>
+// Show hire details and update selected hire
+function showHire(hireId) {
+    document.querySelectorAll('.hire-details').forEach(el => el.style.display = 'none');
+    document.getElementById(`hire-${hireId}`).style.display = 'block';
+    
+    document.querySelectorAll('.hire-tab').forEach(tab => {
+        tab.style.background = '#f0f0f0';
+        tab.style.color = '#333';
+    });
+    
+    const activeTab = document.querySelector(`[data-hire-id="${hireId}"]`);
+    if (activeTab) {
+        activeTab.style.background = 'rgb(2, 32, 87)';
+        activeTab.style.color = 'white';
+    }
+    
+    document.getElementById('selectedHireId').value = hireId;
+    
+    // Regenerate table rows based on selected hire
+    const hireElement = document.getElementById(`hire-${hireId}`);
+    const positionsText = hireElement.querySelector('.role-info-box p:nth-child(5)').textContent;
+    const positions = parseInt(positionsText.match(/\d+/)[0]);
+    generateCandidateRows(positions);
+}
+
+async function sendAcknowledgement(hireId) {
+    try {
+        const response = await fetch(`/api/hire/${hireId}/acknowledge`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error sending acknowledgement');
+    }
+}
+
+let rowCount = 0;
+
+function generateCandidateRows(numPositions) {
+    const tbody = document.getElementById('candidatesTableBody');
+    tbody.innerHTML = '';
+    rowCount = 0;
+    
+    for (let i = 0; i < numPositions; i++) {
+        addCandidateRow(false);
+    }
+}
+
+function addCandidateRow(showRemoveButton = true) {
+    const tbody = document.getElementById('candidatesTableBody');
+    const newIndex = rowCount;
+    
+    const newRow = document.createElement('tr');
+    newRow.className = 'candidate-row';
+    newRow.setAttribute('data-row-index', newIndex);
+    newRow.innerHTML = `
+        <td>
+            <input type="text" class="form-control" name="name_${newIndex}" placeholder="Enter candidate name" required>
+        </td>
+        <td>
+            <input type="email" class="form-control" name="email_${newIndex}" placeholder="candidate@email.com">
+        </td>
+        <td>
+            <select class="form-control" name="experience_${newIndex}" required>
+                <option value="">Select</option>
+                <option value="Junior (0-2 years)">Junior (0-2 years)</option>
+                <option value="Intermediate (2-5 years)">Intermediate (2-5 years)</option>
+                <option value="Senior (5-8 years)">Senior (5-8 years)</option>
+                <option value="Specialist (8+ years)">Specialist (8+ years)</option>
+            </select>
+        </td>
+        <td>
+            <input type="url" class="form-control" name="profile_link_${newIndex}" placeholder="LinkedIn/Portfolio URL">
+        </td>
+        <td>
+            <input type="file" class="form-control" name="resume_${newIndex}" accept=".pdf,.doc,.docx" required>
+        </td>
+        <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeCandidateRow(${newIndex})" style="display:${showRemoveButton ? 'inline-block' : 'none'};">Remove</button>
+        </td>
+    `;
+    
+    tbody.appendChild(newRow);
+    rowCount++;
+}
+
+function removeCandidateRow(index) {
+    const row = document.querySelector(`[data-row-index="${index}"]`);
+    if (row) {
+        row.remove();
+        rowCount--;
+    }
+}
+
+// Initialize table on page load
+document.addEventListener('DOMContentLoaded', function() {
+    {% if hires|length > 0 %}
+        const positions = {{ hires[0].positions }};
+        generateCandidateRows(positions);
+    {% else %}
+        const positions = {{ role.positions }};
+        generateCandidateRows(positions);
+    {% endif %}
+});
+
+document.getElementById('applicationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const rows = document.querySelectorAll('.candidate-row');
+    
+    // Validate all file sizes
+    for (let i = 0; i < rows.length; i++) {
+        const index = rows[i].getAttribute('data-row-index');
+        const fileInput = document.querySelector(`[name="resume_${index}"]`);
+        if (fileInput.files[0] && fileInput.files[0].size > 16 * 1024 * 1024) {
+            alert(`File size for row ${i + 1} exceeds 16MB limit`);
+            return;
+        }
+    }
+    
+    let successCount = 0;
+    let failCount = 0;
+    
+    // Submit each candidate
+    for (let i = 0; i < rows.length; i++) {
+        const index = rows[i].getAttribute('data-row-index');
+        const candidateFormData = new FormData();
+        
+        candidateFormData.append('role_id', formData.get('role_id'));
+        candidateFormData.append('hire_id', formData.get('hire_id'));
+        candidateFormData.append('name', formData.get(`name_${index}`));
+        candidateFormData.append('email', formData.get(`email_${index}`) || '');
+        candidateFormData.append('experience', formData.get(`experience_${index}`));
+        candidateFormData.append('profile_link', formData.get(`profile_link_${index}`) || '');
+        candidateFormData.append('resume', formData.get(`resume_${index}`));
+        
+        try {
+            const response = await fetch('/api/submit-candidate', {
+                method: 'POST',
+                body: candidateFormData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                successCount++;
+            } else {
+                failCount++;
+                console.error(`Failed to submit candidate ${i + 1}:`, data.message);
+            }
+        } catch (error) {
+            failCount++;
+            console.error(`Error submitting candidate ${i + 1}:`, error.message);
+        }
+    }
+    
+    if (successCount > 0) {
+        alert(`Successfully submitted ${successCount} candidate(s)!${failCount > 0 ? ` ${failCount} failed.` : ''}`);
+        window.location.href = '/tcs-portal';
+    } else {
+        alert('Failed to submit candidates. Please try again.');
+    }
+});
+</script>
+{% endblock %}

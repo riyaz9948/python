@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}TCS Portal - SmartOnboarding{% endblock %}
+
+{% block body_class %}dm-dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>TCS Portal</h1>
+        <div class="header-actions">
+            <a href="/dm-worklist" class="btn btn-primary">
+                View Worklist 
+                {% if approved_count > 0 %}
+                <span class="notification-badge" style="display: inline-block;">{{ approved_count }}</span>
+                {% endif %}
+            </a>
+            <a href="/tcs-status" class="btn btn-secondary">
+                📊 Status Dashboard
+            </a>
+        </div>
+    </div>
+    
+    {% if approved_count > 0 %}
+    <div class="alert alert-info">
+        <strong>🔔 {{ approved_count }} candidate(s) approved by WPP and waiting for interview scheduling!</strong>
+        <a href="/dm-worklist" class="btn btn-primary btn-sm" style="margin-left: 1rem;">Schedule Now</a>
+    </div>
+    {% endif %}
+
+    <div class="roles-grid">
+        {% for role in roles %}
+        <div class="role-card" data-role-id="{{ role.id }}">
+            <div class="role-image">
+                <div class="role-icon">{{ get_role_icon(role.role_name) }}</div>
+            </div>
+            <div class="role-content">
+                <h3>{{ role.role_name }}</h3>
+                <p class="role-description" style="color: #ffffff; font-weight: 500;">{{ role.job_description[:100] }}...</p>
+                <p class="role-info" style="color: #ffffff; font-weight: 600;"><strong>Experience:</strong> {{ role.experience }}</p>
+                <p class="role-info" style="color: #ffffff; font-weight: 600;"><strong>Positions:</strong> {{ role.positions }}</p>
+                <div class="role-actions">
+                    {% if role.positions > 0 and not role.acknowledged %}
+                    <a href="/apply/{{ role.id }}" class="btn btn-primary btn-sm">
+                        Apply <span style="font-size: 1.5em;">🆕</span>
+                    </a>
+                    {% elif role.positions > 0 and role.acknowledged %}
+                    <a href="/apply/{{ role.id }}" class="btn btn-primary btn-sm">
+                        Apply
+                    </a>
+                    {% else %}
+                    <button class="btn btn-secondary btn-sm" disabled>No Positions</button>
+                    {% endif %}
+                    <a href="/submissions/{{ role.id }}?view=tcs" class="btn btn-secondary btn-sm" id="dm-submissions-btn-{{ role.id }}">
+                        Submissions <span class="notification-badge" id="dm-submission-count-{{ role.id }}">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+// Load submission counts for each role
+document.addEventListener('DOMContentLoaded', function() {
+    {% for role in roles %}
+    fetch('/api/role-submissions/{{ role.id }}')
+        .then(response => response.json())
+        .then(data => {
+            const badge = document.getElementById('dm-submission-count-{{ role.id }}');
+            if (badge && data.count > 0) {
+                badge.textContent = data.count;
+                badge.style.display = 'inline-block';
+            }
+        })
+        .catch(error => console.error('Error loading submission count:', error));
+    {% endfor %}
+});
+</script>
+{% endblock %}

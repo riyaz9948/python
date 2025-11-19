@@ -1,0 +1,803 @@
+{% extends "base.html" %}
+
+{% block title %}TCS Timesheet - WPP Media{% endblock %}
+
+{% block body_class %}tcs-timesheet-page{% endblock %}
+
+{% block content %}
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: 100vh;
+}
+
+.timesheet-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+/* Navbar */
+.timesheet-navbar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1rem 2rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.timesheet-navbar h1 {
+    color: white;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.navbar-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.notification-badge {
+    background: #dc3545;
+    color: white;
+    border-radius: 50%;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-left: 0.5rem;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+.btn {
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-back {
+    background: white;
+    color: #667eea;
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.9);
+    transform: translateY(-2px);
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #333;
+}
+
+.btn-warning:hover {
+    background: #e0a800;
+}
+
+/* Content Area */
+.timesheet-content {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1.5rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.section-header h2 {
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.approved-section {
+    border-left: 4px solid #28a745;
+}
+
+.approved-section .section-header h2 {
+    color: #28a745;
+}
+
+.unapproved-section {
+    border-left: 4px solid #dc3545;
+}
+
+.unapproved-section .section-header h2 {
+    color: #dc3545;
+}
+
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+}
+
+thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+thead th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #f8f9fa;
+}
+
+tbody td {
+    padding: 0.8rem 1rem;
+}
+
+.invoice-cell {
+    text-align: center;
+}
+
+.invoice-btn {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    background: #17a2b8;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.invoice-btn:hover {
+    background: #138496;
+}
+
+.status-badge {
+    padding: 0.3rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.status-approved {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-unapproved {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.summary-box {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    border-left: 4px solid #667eea;
+}
+
+.summary-box h3 {
+    color: #667eea;
+    margin-bottom: 1rem;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.summary-item {
+    background: white;
+    padding: 1rem;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.summary-label {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 0.5rem;
+}
+
+.summary-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #999;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.alert-box {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.alert-icon {
+    font-size: 1.5rem;
+}
+
+.alert-content {
+    flex: 1;
+}
+
+.alert-title {
+    font-weight: 600;
+    color: #856404;
+    margin-bottom: 0.3rem;
+}
+
+.alert-message {
+    color: #856404;
+    font-size: 0.9rem;
+}
+</style>
+
+<div class="timesheet-container">
+    <!-- Navbar -->
+    <div class="timesheet-navbar">
+        <h1>📋 TCS Timesheet Status</h1>
+        <div class="navbar-actions">
+            <span style="color: white; font-size: 0.9rem;">
+                🔔 Unapproved Timesheets: <span class="notification-badge" id="unapprovedNotification">0</span>
+            </span>
+            <a href="/tcs-portal" class="btn btn-back">← Back to Home</a>
+        </div>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="summary-box">
+        <h3>📊 Timesheet Summary</h3>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">Total Submitted</div>
+                <div class="summary-value" id="totalSubmitted">1</div>
+            </div>
+            <div class="summary-item" style="border-left: 3px solid #28a745;">
+                <div class="summary-label">Approved by WPP</div>
+                <div class="summary-value" style="color: #28a745;" id="approvedCount">1</div>
+            </div>
+            <div class="summary-item" style="border-left: 3px solid #dc3545;">
+                <div class="summary-label">Unapproved by WPP</div>
+                <div class="summary-value" style="color: #dc3545;" id="unapprovedCount">0</div>
+            </div>
+            <div class="summary-item" style="border-left: 3px solid #17a2b8;">
+                <div class="summary-label">Total Invoice Amount</div>
+                <div class="summary-value" style="color: #17a2b8;" id="totalInvoiceAmount">$3,960</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unapproved Timesheets Alert -->
+    <div class="alert-box" id="unapprovedAlert" style="display: none;">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-content">
+            <div class="alert-title">Action Required: Unapproved Timesheets</div>
+            <div class="alert-message">Some timesheets were not approved by WPP. Please review and resubmit after corrections.</div>
+        </div>
+    </div>
+
+    <!-- Approved Timesheets Section -->
+    <div class="timesheet-content approved-section">
+        <div class="section-header">
+            <h2>✅ Approved Timesheets</h2>
+            <button class="btn btn-warning" onclick="downloadApprovedInvoices()">📥 Download All Invoices</button>
+        </div>
+        
+        <!-- Filter Section -->
+        <div style="background: #f8f9fa; padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
+            <strong>📅 Filter by Submit Time:</strong>
+            <input type="date" id="approvedFilterStartDate" style="margin-left: 1rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+            <span style="margin: 0 0.5rem;">to</span>
+            <input type="date" id="approvedFilterEndDate" style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+            <button class="btn btn-secondary" onclick="applyApprovedFilter()" style="margin-left: 1rem; padding: 0.5rem 1rem; background: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filter</button>
+            <button class="btn btn-secondary" onclick="clearApprovedFilter()" style="padding: 0.5rem 1rem; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">✖️ Clear</button>
+        </div>
+
+        <div class="table-container">
+        <table id="approvedTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Approver</th>
+                    <th>Billable Days</th>
+                    <th>Current Location</th>
+                    <th>Rate (USD)/Day</th>
+                    <th>Invoice Amount (USD)</th>
+                    <th>Status</th>
+                    <th>Submit Time</th>
+                    <th class="invoice-cell">Invoice</th>
+                </tr>
+            </thead>
+            <tbody id="approvedBody">
+                <!-- Data will be loaded dynamically -->
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <!-- Unapproved Timesheets Section -->
+    <div class="timesheet-content unapproved-section">
+        <div class="section-header">
+            <h2>❌ Unapproved Timesheets</h2>
+        </div>
+        
+        <!-- Filter Section -->
+        <div style="background: #f8f9fa; padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
+            <strong>📅 Filter by Submit Time:</strong>
+            <input type="date" id="unapprovedFilterStartDate" style="margin-left: 1rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+            <span style="margin: 0 0.5rem;">to</span>
+            <input type="date" id="unapprovedFilterEndDate" style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+            <button class="btn btn-secondary" onclick="applyUnapprovedFilter()" style="margin-left: 1rem; padding: 0.5rem 1rem; background: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filter</button>
+            <button class="btn btn-secondary" onclick="clearUnapprovedFilter()" style="padding: 0.5rem 1rem; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">✖️ Clear</button>
+        </div>
+
+        <div class="table-container" id="unapprovedContainer">
+            <div class="empty-state">
+                <div class="empty-state-icon">✨</div>
+                <p>No unapproved timesheets. All submissions have been approved!</p>
+            </div>
+        </div>
+
+        <table id="unapprovedTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Approver</th>
+                    <th>Billable Days</th>
+                    <th>Current Location</th>
+                    <th>Rate (USD)/Day</th>
+                    <th>Invoice Amount (USD)</th>
+                    <th>Status</th>
+                    <th>Submit Time</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+            <tbody id="unapprovedBody">
+                <!-- Unapproved entries will be added here dynamically -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let allApprovedData = [];
+let allUnapprovedData = [];
+// Update summary
+function updateSummary() {
+    const approvedRows = document.querySelectorAll('#approvedBody tr').length;
+    const unapprovedRows = document.querySelectorAll('#unapprovedBody tr').length;
+    const totalRows = approvedRows + unapprovedRows;
+    
+    document.getElementById('totalSubmitted').textContent = totalRows;
+    document.getElementById('approvedCount').textContent = approvedRows;
+    document.getElementById('unapprovedCount').textContent = unapprovedRows;
+    document.getElementById('unapprovedNotification').textContent = unapprovedRows;
+    
+    // Calculate total invoice amount (approved only)
+    let totalAmount = 0;
+    document.querySelectorAll('#approvedBody .invoice-amount').forEach(cell => {
+        const amount = parseFloat(cell.textContent.replace(/[$,]/g, ''));
+        totalAmount += amount;
+    });
+    
+    document.getElementById('totalInvoiceAmount').textContent = '$' + totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2});
+    
+    // Show/hide unapproved alert
+    if (unapprovedRows > 0) {
+        document.getElementById('unapprovedAlert').style.display = 'flex';
+        document.getElementById('unapprovedContainer').style.display = 'none';
+        document.getElementById('unapprovedTable').style.display = 'table';
+    } else {
+        document.getElementById('unapprovedAlert').style.display = 'none';
+        document.getElementById('unapprovedContainer').style.display = 'block';
+        document.getElementById('unapprovedTable').style.display = 'none';
+    }
+}
+
+// Download individual invoice
+function downloadIndividualInvoice(button, type) {
+    const { jsPDF } = window.jspdf;
+    const row = button.closest('tr');
+    
+    const name = row.cells[0].textContent;
+    const approver = row.cells[1].textContent;
+    const days = row.cells[2].textContent;
+    const location = row.cells[3].textContent;
+    const rate = row.cells[4].textContent;
+    const amount = row.cells[5].textContent;
+    
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('TIMESHEET INVOICE', 105, 20, { align: 'center' });
+    
+    // Status Badge
+    if (type === 'approved') {
+        doc.setFillColor(40, 167, 69);
+        doc.rect(85, 25, 40, 8, 'F');
+        doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        doc.text('APPROVED', 105, 30, { align: 'center' });
+    }
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('TCS Resource Management', 20, 45);
+    doc.setFontSize(10);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 20, 52);
+    doc.text('Invoice ID: INV-' + Date.now(), 20, 59);
+    
+    // Line
+    doc.setDrawColor(102, 126, 234);
+    doc.setLineWidth(0.5);
+    doc.line(20, 65, 190, 65);
+    
+    // Employee Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Employee Details', 20, 78);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Name: ' + name, 20, 88);
+    doc.text('Approver: ' + approver, 20, 98);
+    doc.text('Location: ' + location, 20, 108);
+    
+    // Billing Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Billing Details', 20, 128);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Billable Days: ' + days, 20, 138);
+    doc.text('Rate per Day: ' + rate, 20, 148);
+    
+    // Calculation Box
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.3);
+    doc.rect(20, 168, 170, 25);
+    
+    doc.setFontSize(10);
+    doc.text('Calculation:', 25, 176);
+    doc.text(days + ' days × ' + rate + ' = ' + amount, 25, 184);
+    
+    // Total Amount Box
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, 200, 170, 20, 'F');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Total Invoice Amount: ' + amount, 105, 212, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by TCS Timesheet Management System', 105, 270, { align: 'center' });
+    doc.text('This is a computer-generated invoice', 105, 275, { align: 'center' });
+    
+    doc.save('Invoice_' + name.replace(/\s+/g, '_') + '_' + type + '.pdf');
+}
+
+// Download all approved invoices
+function downloadApprovedInvoices() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    const approvedRows = document.querySelectorAll('#approvedBody tr');
+    if (approvedRows.length === 0) {
+        alert('No approved timesheets to generate invoice!');
+        return;
+    }
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('APPROVED TIMESHEETS INVOICE', 105, 20, { align: 'center' });
+    
+    // Status Badge
+    doc.setFillColor(40, 167, 69);
+    doc.rect(75, 25, 60, 8, 'F');
+    doc.setFontSize(10);
+    doc.setTextColor(255, 255, 255);
+    doc.text('ALL APPROVED BY WPP', 105, 30, { align: 'center' });
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('TCS Resource Management', 20, 42);
+    doc.setFontSize(10);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 20, 49);
+    doc.text('Total Entries: ' + approvedRows.length, 20, 56);
+    
+    // Line
+    doc.setDrawColor(102, 126, 234);
+    doc.setLineWidth(0.5);
+    doc.line(20, 62, 190, 62);
+    
+    // Table Header
+    let yPos = 72;
+    doc.setFontSize(9);
+    doc.setTextColor(255, 255, 255);
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, yPos - 5, 170, 7, 'F');
+    doc.text('Name', 25, yPos);
+    doc.text('Days', 85, yPos);
+    doc.text('Rate', 110, yPos);
+    doc.text('Amount', 145, yPos);
+    
+    yPos += 10;
+    
+    // Table Data
+    let totalAmount = 0;
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
+    
+    approvedRows.forEach((row, index) => {
+        const name = row.cells[0].textContent;
+        const days = row.cells[2].textContent;
+        const rate = row.cells[4].textContent.replace('$', '');
+        const amount = row.cells[5].textContent;
+        
+        if (yPos > 250) {
+            doc.addPage();
+            yPos = 20;
+        }
+        
+        doc.text(name.substring(0, 20), 25, yPos);
+        doc.text(days, 85, yPos);
+        doc.text(rate, 110, yPos);
+        doc.text(amount, 145, yPos);
+        
+        const amountValue = parseFloat(amount.replace(/[$,]/g, ''));
+        totalAmount += amountValue;
+        
+        yPos += 7;
+    });
+    
+    // Total
+    yPos += 5;
+    doc.setFillColor(40, 167, 69);
+    doc.rect(20, yPos - 5, 170, 12, 'F');
+    doc.setFontSize(12);
+    doc.setTextColor(255, 255, 255);
+    doc.text('GRAND TOTAL: $' + totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2}), 105, yPos + 3, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by TCS Timesheet Management System', 105, 280, { align: 'center' });
+    
+    doc.save('Approved_Invoices_' + new Date().toISOString().split('T')[0] + '.pdf');
+    
+    alert('All approved invoices downloaded successfully!');
+}
+
+// Load timesheet status from backend
+async function loadTimesheetStatus() {
+    try {
+        const response = await fetch('/api/get-timesheet-status');
+        const result = await response.json();
+        
+        if (result.success) {
+            // Store data globally for filtering
+            allApprovedData = result.approved;
+            allUnapprovedData = result.unapproved;
+            
+            // Clear existing data
+            document.getElementById('approvedBody').innerHTML = '';
+            document.getElementById('unapprovedBody').innerHTML = '';
+            
+            // Render approved timesheets
+            renderApprovedTimesheets(allApprovedData);
+            
+            // Render unapproved timesheets
+            renderUnapprovedTimesheets(allUnapprovedData);
+            
+            updateSummary();
+        }
+    } catch (error) {
+        console.error('Error loading timesheet status:', error);
+    }
+}
+
+// Render functions
+function renderApprovedTimesheets(data) {
+    const approvedBody = document.getElementById('approvedBody');
+    approvedBody.innerHTML = '';
+    
+    data.forEach(timesheet => {
+        const row = approvedBody.insertRow();
+        row.innerHTML = `
+            <td>${timesheet.name}</td>
+            <td>${timesheet.approver}</td>
+            <td>${timesheet.billableDays}</td>
+            <td>${timesheet.location}</td>
+            <td>$${timesheet.rate}</td>
+            <td class="invoice-amount">$${parseFloat(timesheet.invoiceAmount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+            <td><span class="status-badge status-approved">✓ Approved</span></td>
+            <td>${timesheet.submittedAt || 'N/A'}</td>
+            <td class="invoice-cell">
+                <button class="invoice-btn" onclick="downloadIndividualInvoice(this, 'approved')">📄 Download</button>
+            </td>
+        `;
+    });
+}
+
+function renderUnapprovedTimesheets(data) {
+    const unapprovedBody = document.getElementById('unapprovedBody');
+    unapprovedBody.innerHTML = '';
+    
+    data.forEach(timesheet => {
+        const row = unapprovedBody.insertRow();
+        row.innerHTML = `
+            <td>${timesheet.name}</td>
+            <td>${timesheet.approver}</td>
+            <td>${timesheet.billableDays}</td>
+            <td>${timesheet.location}</td>
+            <td>$${timesheet.rate}</td>
+            <td>$${parseFloat(timesheet.invoiceAmount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+            <td><span class="status-badge status-unapproved">✗ Unapproved</span></td>
+            <td>${timesheet.submittedAt || 'N/A'}</td>
+            <td style="color: #dc3545; font-weight: 600;">${timesheet.reason || 'Not approved by WPP'}</td>
+        `;
+    });
+}
+
+// Filter functions for approved timesheets
+function applyApprovedFilter() {
+    const startDate = document.getElementById('approvedFilterStartDate').value;
+    const endDate = document.getElementById('approvedFilterEndDate').value;
+    
+    if (!startDate || !endDate) {
+        alert('Please select both start and end dates');
+        return;
+    }
+    
+    const filtered = allApprovedData.filter(timesheet => {
+        if (!timesheet.submittedAt) return false;
+        const submitDate = timesheet.submittedAt.split(' ')[0];
+        return submitDate >= startDate && submitDate <= endDate;
+    });
+    
+    renderApprovedTimesheets(filtered);
+    updateSummary();
+}
+
+function clearApprovedFilter() {
+    document.getElementById('approvedFilterStartDate').value = '';
+    document.getElementById('approvedFilterEndDate').value = '';
+    renderApprovedTimesheets(allApprovedData);
+    updateSummary();
+}
+
+// Filter functions for unapproved timesheets
+function applyUnapprovedFilter() {
+    const startDate = document.getElementById('unapprovedFilterStartDate').value;
+    const endDate = document.getElementById('unapprovedFilterEndDate').value;
+    
+    if (!startDate || !endDate) {
+        alert('Please select both start and end dates');
+        return;
+    }
+    
+    const filtered = allUnapprovedData.filter(timesheet => {
+        if (!timesheet.submittedAt) return false;
+        const submitDate = timesheet.submittedAt.split(' ')[0];
+        return submitDate >= startDate && submitDate <= endDate;
+    });
+    
+    renderUnapprovedTimesheets(filtered);
+    updateSummary();
+}
+
+function clearUnapprovedFilter() {
+    document.getElementById('unapprovedFilterStartDate').value = '';
+    document.getElementById('unapprovedFilterEndDate').value = '';
+    renderUnapprovedTimesheets(allUnapprovedData);
+    updateSummary();
+}
+
+// Initialize
+loadTimesheetStatus();
+
+// Auto-refresh every 30 seconds to keep data updated
+setInterval(() => {
+    loadTimesheetStatus();
+}, 30000);
+
+// Simulate receiving unapproved timesheets notification (for demo)
+// In real implementation, this would come from backend/WebSocket
+function simulateUnapprovedNotification() {
+    // This function can be called when WPP rejects timesheets
+    const unapprovedData = [
+        {
+            name: 'Sample User',
+            approver: 'Manager Name',
+            days: '20',
+            location: 'Location',
+            rate: '$180',
+            amount: '$3,600',
+            remark: 'Pending',
+            reason: 'Incorrect billable days reported'
+        }
+    ];
+    
+    // Add to unapproved table
+    const tbody = document.getElementById('unapprovedBody');
+    unapprovedData.forEach(data => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${data.name}</td>
+            <td>${data.approver}</td>
+            <td>${data.days}</td>
+            <td>${data.location}</td>
+            <td>${data.rate}</td>
+            <td>${data.amount}</td>
+            <td><span class="status-badge status-unapproved">✗ Unapproved</span></td>
+            <td style="color: #dc3545; font-weight: 600;">${data.reason}</td>
+        `;
+    });
+    
+    updateSummary();
+}
+</script>
+{% endblock %}

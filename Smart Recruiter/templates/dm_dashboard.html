@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}DM Dashboard - Smart Recruiter{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Delivery Manager Dashboard</h1>
+        <a href="/delivery-manager" class="btn btn-secondary">Back to Roles</a>
+    </div>
+
+    <!-- Notifications Section -->
+    <div class="notifications-section">
+        <h2>📢 Notifications</h2>
+        
+        <!-- Customer Final Decisions -->
+        {% if final_accepted or final_rejected %}
+        <div class="notification-group">
+            <h3>Customer Final Decisions</h3>
+            
+            {% if final_accepted %}
+            <div class="notification-card success-notification">
+                <h4>✅ Finally Accepted Candidates ({{ final_accepted|length }})</h4>
+                <table class="notification-table">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Role</th>
+                            <th>Rating</th>
+                            <th>Feedback</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for candidate in final_accepted %}
+                        <tr>
+                            <td>{{ candidate.name }}</td>
+                            <td>{{ candidate.role.role_name }}</td>
+                            <td>
+                                <div class="rating-display">
+                                    {% for i in range(1, 11) %}
+                                        <span class="star {% if i <= candidate.customer_rating %}filled{% endif %}">★</span>
+                                    {% endfor %}
+                                    <span class="rating-number">({{ candidate.customer_rating }}/10)</span>
+                                </div>
+                            </td>
+                            <td>{{ candidate.customer_final_feedback }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="markNotified({{ candidate.id }})">
+                                    Mark as Read
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            
+            {% if final_rejected %}
+            <div class="notification-card danger-notification">
+                <h4>❌ Finally Rejected Candidates ({{ final_rejected|length }})</h4>
+                <table class="notification-table">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Role</th>
+                            <th>Rating</th>
+                            <th>Feedback</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for candidate in final_rejected %}
+                        <tr>
+                            <td>{{ candidate.name }}</td>
+                            <td>{{ candidate.role.role_name }}</td>
+                            <td>
+                                <div class="rating-display">
+                                    {% for i in range(1, 11) %}
+                                        <span class="star {% if i <= candidate.customer_rating %}filled{% endif %}">★</span>
+                                    {% endfor %}
+                                    <span class="rating-number">({{ candidate.customer_rating }}/10)</span>
+                                </div>
+                            </td>
+                            <td>{{ candidate.customer_final_feedback }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="markNotified({{ candidate.id }})">
+                                    Mark as Read
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Initial Review Decisions -->
+        {% if accepted_candidates or rejected_candidates %}
+        <div class="notification-group">
+            <h3>Initial Review Updates</h3>
+            
+            {% if accepted_candidates %}
+            <div class="notification-card info-notification">
+                <h4>✅ Accepted for Interview ({{ accepted_candidates|length }})</h4>
+                <ul class="notification-list">
+                    {% for candidate in accepted_candidates %}
+                    <li>
+                        <strong>{{ candidate.name }}</strong> - {{ candidate.role.role_name }}
+                        <span class="notification-feedback">{{ candidate.feedback }}</span>
+                        <button class="btn btn-sm btn-secondary" onclick="markNotified({{ candidate.id }})">
+                            Dismiss
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            {% if rejected_candidates %}
+            <div class="notification-card warning-notification">
+                <h4>❌ Rejected Candidates ({{ rejected_candidates|length }})</h4>
+                <ul class="notification-list">
+                    {% for candidate in rejected_candidates %}
+                    <li>
+                        <strong>{{ candidate.name }}</strong> - {{ candidate.role.role_name }}
+                        <span class="notification-feedback">{{ candidate.feedback }}</span>
+                        <button class="btn btn-sm btn-secondary" onclick="markNotified({{ candidate.id }})">
+                            Dismiss
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        {% if not final_accepted and not final_rejected and not accepted_candidates and not rejected_candidates %}
+        <div class="empty-state">
+            <p>🔔 No new notifications at the moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function markNotified(candidateId) {
+    fetch(`/api/mark-dm-notified/${candidateId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to mark notification as read');
+    });
+}
+</script>
+
+<style>
+.notifications-section {
+    background: white;
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.notifications-section h2 {
+    color: #667eea;
+    margin-bottom: 2rem;
+}
+
+.notification-group {
+    margin-bottom: 3rem;
+}
+
+.notification-group h3 {
+    color: #333;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.notification-card {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border-left: 5px solid #667eea;
+}
+
+.success-notification {
+    border-left-color: #28a745;
+    background: #d4edda;
+}
+
+.danger-notification {
+    border-left-color: #dc3545;
+    background: #f8d7da;
+}
+
+.info-notification {
+    border-left-color: #17a2b8;
+    background: #d1ecf1;
+}
+
+.warning-notification {
+    border-left-color: #ffc107;
+    background: #fff3cd;
+}
+
+.notification-card h4 {
+    margin-bottom: 1rem;
+    color: #333;
+}
+
+.notification-table {
+    width: 100%;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.notification-table th,
+.notification-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.notification-table th {
+    background: #667eea;
+    color: white;
+    font-weight: 600;
+}
+
+.notification-list {
+    list-style: none;
+    padding: 0;
+}
+
+.notification-list li {
+    background: white;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notification-feedback {
+    color: #666;
+    font-style: italic;
+    margin-left: 1rem;
+    flex: 1;
+}
+
+.rating-display {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.star {
+    color: #ddd;
+    font-size: 1.2rem;
+}
+
+.star.filled {
+    color: #ffc107;
+}
+
+.rating-number {
+    margin-left: 0.5rem;
+    color: #666;
+    font-weight: bold;
+}
+</style>
+{% endblock %}

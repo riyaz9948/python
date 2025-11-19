@@ -1,0 +1,976 @@
+{% extends "base.html" %}
+
+{% block title %}TCS Portal - WPP Media Resource Onboarding{% endblock %}
+
+{% block body_class %}dm-dashboard{% endblock %}
+
+{% block content %}
+<style>
+.tcs-container {
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.tcs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 1.5rem;
+    background: rgb(2, 32, 87);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(2, 32, 87, 0.3);
+}
+
+.tcs-header h1 {
+    font-size: 1.75rem;
+    margin: 0;
+    color: white;
+    font-weight: 700;
+}
+
+.header-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.header-actions .btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    background: white;
+    color: rgb(2, 32, 87);
+    font-weight: 600;
+    border: 2px solid white;
+}
+
+.header-actions .btn:hover {
+    background: rgba(255, 255, 255, 0.9);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.header-actions .btn-primary {
+    background: white;
+    color: #667eea;
+}
+
+.header-actions .btn-secondary {
+    background: rgba(255, 255, 255, 0.9);
+    color: #667eea;
+}
+
+.header-actions .btn-info {
+    background: rgba(255, 255, 255, 0.9);
+    color: #667eea;
+}
+
+/* Compact Calendar Widget */
+.calendar-widget {
+    background: rgb(42, 194, 188);
+    padding: 1.25rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.calendar-header h3 {
+    color: white;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.month-selector-wrapper {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.month-selector-wrapper label {
+    font-weight: 600;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.75rem;
+    justify-items: stretch;
+}
+
+.stat-card {
+    padding: 0.75rem 0.5rem;
+    border-radius: 8px;
+    text-align: center;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 0.15rem;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+.stat-label {
+    color: #333;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-split {
+    display: flex;
+    justify-content: space-around;
+    gap: 0.5rem;
+}
+
+.stat-split-item {
+    flex: 1;
+}
+
+.stat-split-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+.stat-split-label {
+    color: #333;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Compact Roles Grid - Minimum 3 columns */
+.roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 768px) {
+    .roles-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .roles-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.role-card {
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid #e8e8e8;
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+}
+
+.role-card-top-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 10;
+}
+
+.role-delete-btn {
+    background: #e8eaf6;
+    color: #5f6368;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 1;
+    transition: all 0.2s;
+}
+
+.role-delete-btn:hover {
+    background: #f44336;
+    color: white;
+    transform: scale(1.05);
+}
+
+.role-apply-btn {
+    background: rgb(2, 32, 87);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 6px rgba(2, 32, 87, 0.3);
+}
+
+.role-apply-btn:hover {
+    background: rgb(2, 42, 107);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(2, 32, 87, 0.4);
+}
+
+/* Software Engineering - Soft Blue */
+.role-card[data-role="Software Engineering"] {
+    background: #f0f7ff;
+    border-left: 4px solid #4dd0e1;
+}
+
+.role-card[data-role="Software Engineering"] h3 {
+    color: #0277bd;
+}
+
+.role-card[data-role="Software Engineering"] .role-positions {
+    color: #37474f;
+}
+
+/* Architecture and Experience Design - Soft Purple */
+.role-card[data-role="Architecture and Experience Design"] {
+    background: #f8f5ff;
+    border-left: 4px solid #ba68c8;
+}
+
+.role-card[data-role="Architecture and Experience Design"] h3 {
+    color: #6a1b9a;
+}
+
+.role-card[data-role="Architecture and Experience Design"] .role-positions {
+    color: #37474f;
+}
+
+/* DevOps & Quality Assurance - Soft Orange */
+.role-card[data-role="DevOps & Quality Assurance"] {
+    background: #fff8f0;
+    border-left: 4px solid #ffb74d;
+}
+
+.role-card[data-role="DevOps & Quality Assurance"] h3 {
+    color: #e65100;
+}
+
+.role-card[data-role="DevOps & Quality Assurance"] .role-positions {
+    color: #37474f;
+}
+
+/* Data Analytics - Soft Green */
+.role-card[data-role="Data Analytics"] {
+    background: #f1f8f4;
+    border-left: 4px solid #81c784;
+}
+
+.role-card[data-role="Data Analytics"] h3 {
+    color: #2e7d32;
+}
+
+.role-card[data-role="Data Analytics"] .role-positions {
+    color: #37474f;
+}
+
+/* Delivery Including Agile - Soft Teal */
+.role-card[data-role="Delivery Including Agile"] {
+    background: #f0fffe;
+    border-left: 4px solid #4dd0e1;
+}
+
+.role-card[data-role="Delivery Including Agile"] h3 {
+    color: #00695c;
+}
+
+.role-card[data-role="Delivery Including Agile"] .role-positions {
+    color: #37474f;
+}
+
+.role-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.role-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-right: 140px;
+}
+
+.role-icon {
+    font-size: 2rem;
+}
+
+.role-info h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.role-positions {
+    font-size: 0.95rem;
+    color: #546e7a;
+    margin-bottom: 1.5rem;
+    font-weight: 500;
+    padding-left: 3rem;
+}
+
+.role-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+    flex-wrap: wrap;
+}
+
+.role-actions .btn {
+    flex: 0 1 auto;
+    min-width: fit-content;
+    padding: 0.65rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    white-space: nowrap;
+}
+
+.role-actions .btn-ack {
+    background: rgb(42, 194, 188);
+    color: white;
+}
+
+.role-actions .btn-ack:hover {
+    background: rgb(32, 174, 168);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(42, 194, 188, 0.35);
+}
+
+.role-actions .btn-submitted {
+    background: rgb(42, 194, 188);
+    color: white;
+}
+
+.role-actions .btn-submitted:hover {
+    background: rgb(32, 174, 168);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(42, 194, 188, 0.35);
+}
+
+.role-actions .btn-schedule {
+    background: rgb(42, 194, 188);
+    color: white;
+}
+
+.role-actions .btn-schedule:hover {
+    background: rgb(32, 174, 168);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(42, 194, 188, 0.35);
+}
+
+.role-actions .btn-onboarding {
+    background: rgb(42, 194, 188);
+    color: white;
+}
+
+.role-actions .btn-onboarding:hover {
+    background: rgb(32, 174, 168);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(42, 194, 188, 0.35);
+}
+
+.notification-badge {
+    display: none;
+    background: #dc3545;
+    color: white;
+    border-radius: 10px;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.7rem;
+    font-weight: bold;
+    margin-left: 0.25rem;
+}
+
+/* Red dot notification for Apply button */
+.notification-dot {
+    display: none;
+    width: 8px;
+    height: 8px;
+    background: #dc3545;
+    border-radius: 50%;
+    margin-left: 0.35rem;
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.2); }
+}
+
+/* Bell notification for Submissions button */
+.submission-bell {
+    display: none;
+    margin-left: 0.35rem;
+    font-size: 0.85rem;
+    animation: ring 2s ease-in-out infinite;
+}
+
+@keyframes ring {
+    0%, 100% { transform: rotate(0deg); }
+    10%, 30% { transform: rotate(-10deg); }
+    20%, 40% { transform: rotate(10deg); }
+    50% { transform: rotate(0deg); }
+}
+
+/* Footer styling for TCS portal */
+.footer {
+    margin-top: 1rem;
+    background: rgb(2, 32, 87);
+    color: white;
+    padding: 1.5rem;
+    text-align: center;
+}
+</style>
+
+<div class="tcs-container">
+    <div class="tcs-header">
+        <h1>TCS Portal</h1>
+        <div class="header-actions">
+            <a href="/dm-worklist" class="btn btn-primary">
+                🔔 View Worklist
+                {% if approved_count > 0 %}
+                <span class="notification-badge" style="display: inline-block;">{{ approved_count }}</span>
+                {% endif %}
+            </a>
+            <a href="/tcs-status" class="btn btn-secondary">📊 Status Dashboard</a>
+            <a href="/workflow" class="btn btn-info">📊 Workflow</a>
+            <a href="/timesheet" class="btn btn-info">📋 Timesheet</a>
+        </div>
+    </div>
+
+    <!-- Resource Management Workflow -->
+    <div class="flow-container" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 2.5rem; margin-bottom: 1.5rem;">
+        <div class="flow-title" style="font-size: 1.6rem; color: #2c3e50; margin-bottom: 2.5rem;">📊 Resource Management Workflow</div>
+        <div class="workflow-image-container" style="text-align: center; background: white; padding: 20px; border-radius: 10px;">
+            <img src="{{ url_for('static', filename='rmwmain.jpg') }}" alt="Resource Management Workflow Diagram" class="workflow-image" style="max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        </div>
+    </div>
+
+    <!-- Compact Calendar Widget -->
+    <div class="calendar-widget">
+        <div class="calendar-header">
+            <h3>📅 Monthly Statistics</h3>
+            <div class="month-selector-wrapper">
+                <label>Select Month:</label>
+                <input type="month" id="monthSelectorTCS" class="form-control" style="width: 160px; padding: 0.4rem;" onchange="filterByMonthTCS()">
+            </div>
+        </div>
+        <div class="stats-grid">
+            <!-- Hire Requests -->
+            <div class="stat-card" style="background: #e3f2fd;">
+                <div class="stat-value" style="color: #667eea;" id="stat-hire-requests-tcs">{{ current_month_stats.total_hires_requested }}</div>
+                <div class="stat-label">Hire Requests</div>
+            </div>
+            
+            <!-- Submitted Candidates -->
+            <div class="stat-card" style="background: #f0f0f0;">
+                <div class="stat-value" style="color: #555;" id="stat-total-tcs">{{ current_month_stats.total_candidates }}</div>
+                <div class="stat-label">Submitted</div>
+            </div>
+            
+            <!-- Initial Screening -->
+            <div class="stat-card" style="background: linear-gradient(to right, #d4edda 50%, #f8d7da 50%);">
+                <div class="stat-label" style="margin-bottom: 0.3rem;">Initial Screening</div>
+                <div class="stat-split">
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #28a745;" id="stat-accepted-tcs">{{ current_month_stats.wpp_accepted }}</div>
+                        <div class="stat-split-label">Accept</div>
+                    </div>
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #dc3545;" id="stat-wpp-rejected-tcs">{{ current_month_stats.wpp_rejected }}</div>
+                        <div class="stat-split-label">Reject</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Interview -->
+            <div class="stat-card" style="background: linear-gradient(to right, #fff3cd 50%, #e7e3ff 50%);">
+                <div class="stat-label" style="margin-bottom: 0.3rem;">Interview</div>
+                <div class="stat-split">
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #f0ad4e;" id="stat-pending-tcs">{{ current_month_stats.pending }}</div>
+                        <div class="stat-split-label">Pending</div>
+                    </div>
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #6f42c1;" id="stat-interview-tcs">{{ current_month_stats.interview_scheduled }}</div>
+                        <div class="stat-split-label">Scheduled</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Hiring Status -->
+            <div class="stat-card" style="background: linear-gradient(to right, #f8d7da 50%, #d4edda 50%);">
+                <div class="stat-label" style="margin-bottom: 0.3rem;">Hiring Status</div>
+                <div class="stat-split">
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #dc3545;" id="stat-rejected-tcs">{{ current_month_stats.rejected }}</div>
+                        <div class="stat-split-label">Reject</div>
+                    </div>
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #28a745;" id="stat-hired-tcs">{{ current_month_stats.hired }}</div>
+                        <div class="stat-split-label">Hired</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLA -->
+            <div class="stat-card" style="background: linear-gradient(to right, #d1ecf1 50%, #cfe2ff 50%);">
+                <div class="stat-label" style="margin-bottom: 0.3rem;">Avg SLA</div>
+                <div class="stat-split">
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #0c5460;" id="stat-sla-days-tcs">{{ current_month_stats.avg_sla_days }}</div>
+                        <div class="stat-split-label">Days</div>
+                    </div>
+                    <div class="stat-split-item">
+                        <div class="stat-split-value" style="color: #084298;" id="stat-sla-weekdays-tcs">{{ current_month_stats.avg_sla_weekdays }}</div>
+                        <div class="stat-split-label">Weekdays</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Initialize currentMonthTCS with current month immediately
+    const nowTCS = new Date();
+    let currentMonthTCS = nowTCS.toISOString().slice(0, 7);
+    
+    // Set default month to current month
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('monthSelectorTCS').value = currentMonthTCS;
+        
+        // Load all data for current month
+        filterByMonthTCS();
+    });
+
+    async function filterByMonthTCS() {
+        const monthSelector = document.getElementById('monthSelectorTCS');
+        if (!monthSelector) {
+            console.error('Month selector not found');
+            return;
+        }
+        
+        const selectedMonth = monthSelector.value;
+        if (!selectedMonth) {
+            console.error('No month selected');
+            return;
+        }
+        
+        currentMonthTCS = selectedMonth;
+
+        try {
+            const response = await fetch(`/api/monthly-stats?month=${selectedMonth}`);
+            if (!response.ok) {
+                console.error('Failed to fetch monthly stats:', response.status);
+                return;
+            }
+            const data = await response.json();
+            
+            // Check if data has error
+            if (data.error) {
+                console.error('Error in monthly stats:', data.error);
+                return;
+            }
+            
+            // Update statistics
+            document.getElementById('stat-hire-requests-tcs').textContent = data.total_hires_requested || 0;
+            document.getElementById('stat-total-tcs').textContent = data.total_candidates || 0;
+            document.getElementById('stat-accepted-tcs').textContent = data.wpp_accepted || 0;
+            document.getElementById('stat-wpp-rejected-tcs').textContent = data.wpp_rejected || 0;
+            document.getElementById('stat-pending-tcs').textContent = data.pending || 0;
+            document.getElementById('stat-interview-tcs').textContent = data.interview_scheduled || 0;
+            document.getElementById('stat-rejected-tcs').textContent = data.rejected || 0;
+            document.getElementById('stat-hired-tcs').textContent = data.hired || 0;
+            document.getElementById('stat-sla-days-tcs').textContent = data.avg_sla_days || 0;
+            document.getElementById('stat-sla-weekdays-tcs').textContent = data.avg_sla_weekdays || 0;
+            
+            // Update role positions
+            if (data.role_positions) {
+                {% for role in roles %}
+                const posElement{{ role.id }} = document.getElementById('role-positions-{{ role.id }}');
+                if (posElement{{ role.id }}) {
+                    const positions = data.role_positions[{{ role.id }}] || 0;
+                    posElement{{ role.id }}.textContent = positions + ' Position(s)';
+                }
+                {% endfor %}
+            }
+            
+            // Reload role data for the selected month
+            loadRoleDataTCS();
+            
+            // Reload role counts for the selected month
+            loadAllRoleCounts();
+        } catch (error) {
+            console.error('Error fetching monthly stats:', error);
+            // Don't show alert popup, just log to console
+        }
+    }
+    
+    function loadRoleDataTCS() {
+        {% for role in roles %}
+        // Load submission counts
+        fetch(`/api/role-submissions/{{ role.id }}?month=${currentMonthTCS}`).then(r => r.json())
+        .then(data => {
+            const bell = document.getElementById('dm-submission-bell-{{ role.id }}');
+            const submissionsBtn = document.getElementById('dm-submissions-btn-{{ role.id }}');
+            
+            // Update button text with count
+            if (submissionsBtn && data.count !== undefined) {
+                // Show bell if there are TCS actionable items (WPP Accepted - need interview scheduling)
+                const showBell = data.tcs_actionable > 0;
+                submissionsBtn.innerHTML = `Submissions (${data.count}) <span class="submission-bell" id="dm-submission-bell-{{ role.id }}" style="display: ${showBell ? 'inline' : 'none'};">🔔</span>`;
+            }
+            
+            // Show bell if there are TCS actionable submissions (WPP Accepted - need interview scheduling)
+            if (bell && data.tcs_actionable > 0) {
+                bell.style.display = 'inline';
+            } else if (bell) {
+                bell.style.display = 'none';
+            }
+        }).catch(error => console.error('Error loading submission count:', error));
+        
+        // Load hire request counts for Apply button notification (show red dot)
+        fetch(`/api/role-hire-count/{{ role.id }}?month=${currentMonthTCS}`).then(r => r.json())
+        .then(data => {
+            const applyDot = document.getElementById('apply-dot-{{ role.id }}');
+            if (applyDot && data.count > 0) {
+                applyDot.style.display = 'inline-block';
+            } else if (applyDot) {
+                applyDot.style.display = 'none';
+            }
+        }).catch(error => console.error('Error loading hire count:', error));
+        {% endfor %}
+    }
+    </script>
+
+    <!-- Roles Grid -->
+    <div class="roles-grid">
+        {% for role in roles %}
+        <div class="role-card" data-role="{{ role.role_name }}" id="role-card-{{ role.id }}">
+            <div class="role-card-top-right">
+                <a href="/apply/{{ role.id }}" class="role-apply-btn" title="Apply for Role">
+                    📝 Apply
+                </a>
+                <button class="role-delete-btn" onclick="deleteRole({{ role.id }}, '{{ role.role_name }}')" title="Delete Role">×</button>
+            </div>
+            <div class="role-header">
+                <div class="role-icon">{{ get_role_icon(role.role_name) }}</div>
+                <div class="role-info">
+                    <h3>{{ role.role_name }}</h3>
+                </div>
+            </div>
+            <p class="role-positions" id="role-positions-{{ role.id }}">Hire Request - Position({{ role_positions.get(role.id, 0) }})</p>
+            <div class="role-actions">
+                <a href="#" onclick="showAckPopup({{ role.id }}); return false;" class="btn btn-ack" title="Acknowledged">
+                    ✓ Ack (<span id="ack-count-{{ role.id }}">0</span>)
+                </a>
+                <a href="/submissions/{{ role.id }}?view=tcs" class="btn btn-submitted" id="dm-submissions-btn-{{ role.id }}" title="Submitted Applications">
+                    📥 Submitted (<span id="submitted-count-{{ role.id }}">0</span>)
+                </a>
+                <a href="#" onclick="showSchedulePopup({{ role.id }}); return false;" class="btn btn-schedule" title="Schedule Interviews">
+                    📅 Schedule (<span id="schedule-count-{{ role.id }}">0</span>)
+                </a>
+                <a href="#" onclick="showOnboardingPopup({{ role.id }}); return false;" class="btn btn-onboarding" title="Onboarding Process">
+                    🚀 Onboarding (<span id="onboarding-count-{{ role.id }}">0</span>)
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+</div>
+</div>
+
+<script>
+// Delete role function
+async function deleteRole(roleId, roleName) {
+    try {
+        const response = await fetch(`/api/delete-role/${roleId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            // Remove the role card from the page
+            const roleCard = document.getElementById(`role-card-${roleId}`);
+            if (roleCard) {
+                roleCard.style.transition = 'all 0.3s';
+                roleCard.style.opacity = '0';
+                roleCard.style.transform = 'scale(0.8)';
+                setTimeout(() => {
+                    roleCard.remove();
+                }, 300);
+            }
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error deleting role: ' + error.message);
+    }
+}
+
+// Load counts for all roles on page load
+async function loadAllRoleCounts() {
+    const roleIds = [{% for role in roles %}{{ role.id }}{% if not loop.last %}, {% endif %}{% endfor %}];
+    
+    for (const roleId of roleIds) {
+        try {
+            const response = await fetch(`/api/role/${roleId}/counts?month=${currentMonthTCS}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update ack count
+                const ackElement = document.getElementById(`ack-count-${roleId}`);
+                if (ackElement) ackElement.textContent = data.ack;
+                
+                // Update submitted count (TCS uses 'submitted' instead of 'received')
+                const submittedElement = document.getElementById(`submitted-count-${roleId}`);
+                if (submittedElement) submittedElement.textContent = data.submitted;
+                
+                // Update schedule count
+                const scheduleElement = document.getElementById(`schedule-count-${roleId}`);
+                if (scheduleElement) scheduleElement.textContent = data.schedule;
+                
+                // Update onboarding count
+                const onboardingElement = document.getElementById(`onboarding-count-${roleId}`);
+                if (onboardingElement) onboardingElement.textContent = data.onboarding;
+            }
+        } catch (error) {
+            console.error(`Error loading counts for role ${roleId}:`, error);
+        }
+    }
+}
+
+// Show acknowledged hires popup
+async function showAckPopup(roleId) {
+    try {
+        const response = await fetch(`/api/role/${roleId}/acknowledged-hires?month=${currentMonthTCS}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            let content = '<div style="max-height: 500px; overflow-y: auto;">';
+            
+            if (data.hires.length === 0) {
+                content += '<p style="text-align: center; color: #666; padding: 2rem;">No acknowledged hires yet.</p>';
+            } else {
+                content += '<table style="width: 100%; border-collapse: collapse;">';
+                content += '<thead><tr style="background: rgb(2, 32, 87); color: white;">';
+                content += '<th style="padding: 0.75rem; text-align: left;">Job Role</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Experience</th>';
+                content += '<th style="padding: 0.75rem; text-align: center;">Positions</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Location</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Acknowledged</th>';
+                content += '</tr></thead><tbody>';
+                
+                data.hires.forEach(hire => {
+                    content += '<tr style="border-bottom: 1px solid #ddd;">';
+                    content += `<td style="padding: 0.75rem;"><strong>${hire.job_role || 'N/A'}</strong></td>`;
+                    content += `<td style="padding: 0.75rem;">${hire.experience}</td>`;
+                    content += `<td style="padding: 0.75rem; text-align: center;">${hire.positions}</td>`;
+                    content += `<td style="padding: 0.75rem;">${hire.location}</td>`;
+                    content += `<td style="padding: 0.75rem;">${hire.acknowledged_time || 'N/A'}</td>`;
+                    content += '</tr>';
+                });
+                
+                content += '</tbody></table>';
+            }
+            
+            content += '</div>';
+            
+            showModal('✓ Acknowledged Hires', content);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error loading acknowledged hires: ' + error.message);
+    }
+}
+
+// Show scheduled candidates popup
+async function showSchedulePopup(roleId) {
+    try {
+        const response = await fetch(`/api/role/${roleId}/scheduled-candidates`);
+        const data = await response.json();
+        
+        if (data.success) {
+            let content = '<div style="max-height: 500px; overflow-y: auto;">';
+            
+            if (data.candidates.length === 0) {
+                content += '<p style="text-align: center; color: #666; padding: 2rem;">No scheduled interviews yet.</p>';
+            } else {
+                content += '<table style="width: 100%; border-collapse: collapse;">';
+                content += '<thead><tr style="background: rgb(2, 32, 87); color: white;">';
+                content += '<th style="padding: 0.75rem; text-align: left;">Name</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Job Role</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Experience</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Interview Date</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Time</th>';
+                content += '</tr></thead><tbody>';
+                
+                data.candidates.forEach(candidate => {
+                    const jobRole = candidate.hire_info ? candidate.hire_info.job_role : 'N/A';
+                    content += '<tr style="border-bottom: 1px solid #ddd;">';
+                    content += `<td style="padding: 0.75rem;"><strong>${candidate.name}</strong></td>`;
+                    content += `<td style="padding: 0.75rem;">${jobRole}</td>`;
+                    content += `<td style="padding: 0.75rem;">${candidate.experience}</td>`;
+                    content += `<td style="padding: 0.75rem;">${candidate.interview_date || 'Not set'}</td>`;
+                    content += `<td style="padding: 0.75rem;">${candidate.interview_time || 'Not set'} ${candidate.interview_timezone || ''}</td>`;
+                    content += '</tr>';
+                });
+                
+                content += '</tbody></table>';
+            }
+            
+            content += '</div>';
+            
+            showModal('📅 Scheduled Interviews', content);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error loading scheduled candidates: ' + error.message);
+    }
+}
+
+// Show onboarded candidates popup
+async function showOnboardingPopup(roleId) {
+    try {
+        const response = await fetch(`/api/role/${roleId}/onboarded-candidates`);
+        const data = await response.json();
+        
+        if (data.success) {
+            let content = '<div style="max-height: 500px; overflow-y: auto;">';
+            
+            if (data.candidates.length === 0) {
+                content += '<p style="text-align: center; color: #666; padding: 2rem;">No onboarded candidates yet.</p>';
+            } else {
+                content += '<table style="width: 100%; border-collapse: collapse;">';
+                content += '<thead><tr style="background: rgb(2, 32, 87); color: white;">';
+                content += '<th style="padding: 0.75rem; text-align: left;">Name</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Job Role</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Experience</th>';
+                content += '<th style="padding: 0.75rem; text-align: left;">Email</th>';
+                content += '</tr></thead><tbody>';
+                
+                data.candidates.forEach(candidate => {
+                    const jobRole = candidate.hire_info ? candidate.hire_info.job_role : 'N/A';
+                    content += '<tr style="border-bottom: 1px solid #ddd;">';
+                    content += `<td style="padding: 0.75rem;"><strong>${candidate.name}</strong></td>`;
+                    content += `<td style="padding: 0.75rem;">${jobRole}</td>`;
+                    content += `<td style="padding: 0.75rem;">${candidate.experience}</td>`;
+                    content += `<td style="padding: 0.75rem;">${candidate.email || 'N/A'}</td>`;
+                    content += '</tr>';
+                });
+                
+                content += '</tbody></table>';
+            }
+            
+            content += '</div>';
+            
+            showModal('🚀 Onboarded Candidates', content);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error loading onboarded candidates: ' + error.message);
+    }
+}
+
+// Generic modal function
+function showModal(title, content) {
+    // Create modal overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'popup-overlay';
+    overlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+    
+    // Create modal content
+    const modal = document.createElement('div');
+    modal.style.cssText = 'background: white; border-radius: 10px; max-width: 90%; max-height: 90%; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.3);';
+    
+    modal.innerHTML = `
+        <div style="padding: 1.5rem; border-bottom: 2px solid #e0e0e0; background: rgb(2, 32, 87); color: white; display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; font-size: 1.5rem;">${title}</h2>
+            <button onclick="closePopup()" style="background: none; border: none; color: white; font-size: 2rem; cursor: pointer; padding: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div style="padding: 1.5rem;">
+            ${content}
+        </div>
+    `;
+    
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    // Close on overlay click
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) {
+            closePopup();
+        }
+    });
+}
+
+function closePopup() {
+    const overlay = document.getElementById('popup-overlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+// Load counts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadAllRoleCounts();
+    
+    // Refresh counts every 30 seconds
+    setInterval(loadAllRoleCounts, 30000);
+});
+
+</script>
+{% endblock %}

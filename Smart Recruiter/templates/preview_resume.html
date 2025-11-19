@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+
+{% block title %}Preview Resume - {{ candidate.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Resume Preview - {{ candidate.name }}</h1>
+        <div class="header-actions">
+            <a href="/uploads/{{ candidate.resume_filename }}" class="btn btn-primary" download>
+                Download Resume
+            </a>
+            <button onclick="window.history.back()" class="btn btn-secondary">Back</button>
+        </div>
+    </div>
+
+    <div class="preview-container">
+        <div class="candidate-info-card">
+            <h2>Candidate Information</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Name:</label>
+                    <span>{{ candidate.name }}</span>
+                </div>
+                <div class="info-item">
+                    <label>Role:</label>
+                    <span>{{ candidate.role.role_name }}</span>
+                </div>
+                <div class="info-item">
+                    <label>Experience:</label>
+                    <span>{{ candidate.experience }}</span>
+                </div>
+                <div class="info-item">
+                    <label>Status:</label>
+                    <span class="status-badge status-{{ candidate.status.lower().replace(' ', '-') }}">
+                        {{ candidate.status }}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <label>Submitted:</label>
+                    <span>{{ candidate.submitted_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                {% if candidate.feedback %}
+                <div class="info-item full-width">
+                    <label>Feedback:</label>
+                    <span>{{ candidate.feedback }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="resume-preview-card">
+            <h2>Resume Preview</h2>
+            <div class="resume-viewer">
+                {% set file_ext = candidate.resume_filename.split('.')[-1].lower() %}
+                
+                {% if file_ext == 'pdf' %}
+                <iframe src="/uploads/{{ candidate.resume_filename }}?preview=1" 
+                        width="100%" 
+                        height="800px" 
+                        style="border: none; border-radius: 8px;"
+                        type="application/pdf">
+                </iframe>
+                <p class="preview-note">
+                    If the PDF doesn't display, 
+                    <a href="/uploads/{{ candidate.resume_filename }}?preview=1" target="_blank">click here to open in new tab</a>
+                </p>
+                {% else %}
+                <div class="preview-unavailable">
+                    <div class="preview-icon">📄</div>
+                    <h3>Preview not available for {{ file_ext.upper() }} files</h3>
+                    <p>{{ candidate.resume_filename }}</p>
+                    <a href="/uploads/{{ candidate.resume_filename }}" class="btn btn-primary" download>
+                        Download to View
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions (Only for WPP view) -->
+        {% if view_type == 'wpp' %}
+        <div class="quick-actions-card">
+            <h2>Quick Actions</h2>
+            <div class="action-buttons-grid">
+                {% if candidate.status == 'Pending' %}
+                <button class="btn btn-success btn-lg" onclick="openCustomerReviewModal({{ candidate.id }}, 'accept')">
+                    ✅ Accept Candidate
+                </button>
+                <button class="btn btn-danger btn-lg" onclick="openCustomerReviewModal({{ candidate.id }}, 'reject')">
+                    ❌ Reject Candidate
+                </button>
+                {% elif candidate.status == 'Interview Scheduled' %}
+                <div class="interview-info">
+                    <h4>📅 Interview Scheduled</h4>
+                    <p><strong>Date:</strong> {{ candidate.interview_date }}</p>
+                    <p><strong>Time:</strong> {{ candidate.interview_time }}</p>
+                    <p><strong>Link:</strong> <a href="{{ candidate.meeting_link }}" target="_blank" class="btn btn-info btn-sm">Join Meeting</a></p>
+                </div>
+                <div class="final-decision-buttons">
+                    <button class="btn btn-success btn-lg" onclick="openFinalReviewModal({{ candidate.id }}, 'accept')">
+                        ✅ Final Accept
+                    </button>
+                    <button class="btn btn-danger btn-lg" onclick="openFinalReviewModal({{ candidate.id }}, 'reject')">
+                        ❌ Final Reject
+                    </button>
+                </div>
+                {% else %}
+                <div class="status-info">
+                    <p>Current Status: <strong>{{ candidate.status }}</strong></p>
+                    {% if candidate.feedback %}
+                    <p><strong>Feedback:</strong> {{ candidate.feedback }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Customer Review Modal (Initial Accept/Reject) -->
+<div id="customerReviewModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="customerReviewTitle">Customer Review</h2>
+            <span class="close" onclick="closeCustomerReviewModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="customerReviewForm">
+                <input type="hidden" id="customerReviewCandidateId">
+                <input type="hidden" id="customerReviewAction">
+                
+                <div class="form-group">
+                    <label for="customerFeedback">Feedback</label>
+                    <textarea id="customerFeedback" class="form-control" rows="4" required></textarea>
+                </div>
+                
+                <div id="interviewDateRangeSection" style="display: none;">
+                    <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: #667eea;">Recommended Interview Date Range</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="interviewStartDate">Start Date</label>
+                            <input type="date" id="interviewStartDate" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="interviewEndDate">End Date</label>
+                            <input type="date" id="interviewEndDate" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeCustomerReviewModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Final Review Modal (After Interview) -->
+<div id="finalReviewModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="finalReviewTitle">Final Decision</h2>
+            <span class="close" onclick="closeFinalReviewModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="finalReviewForm">
+                <input type="hidden" id="finalReviewCandidateId">
+                <input type="hidden" id="finalReviewAction">
+                
+                <div class="form-group">
+                    <label for="finalFeedback">Final Feedback (Optional)</label>
+                    <textarea id="finalFeedback" class="form-control" rows="4" placeholder="Add any final comments..."></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeFinalReviewModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Customer Review Modal (Initial)
+function openCustomerReviewModal(candidateId, action) {
+    document.getElementById('customerReviewCandidateId').value = candidateId;
+    document.getElementById('customerReviewAction').value = action;
+    document.getElementById('customerReviewTitle').textContent = 
+        action === 'accept' ? 'Accept Candidate' : 'Reject Candidate';
+    
+    // Show interview date range section only when accepting
+    const dateRangeSection = document.getElementById('interviewDateRangeSection');
+    const startDateInput = document.getElementById('interviewStartDate');
+    const endDateInput = document.getElementById('interviewEndDate');
+    
+    if (action === 'accept') {
+        dateRangeSection.style.display = 'block';
+        
+        // Set default date range: Start from present date, End date is present date + 3
+        const today = new Date();
+        const startDate = new Date(today); // Present date
+        const endDate = new Date(today);
+        endDate.setDate(today.getDate() + 3); // Present date + 3 days
+        
+        startDateInput.value = startDate.toISOString().split('T')[0];
+        endDateInput.value = endDate.toISOString().split('T')[0];
+        
+        // Make fields required when accepting
+        startDateInput.setAttribute('required', 'required');
+        endDateInput.setAttribute('required', 'required');
+    } else {
+        dateRangeSection.style.display = 'none';
+        
+        // Remove required attribute when rejecting
+        startDateInput.removeAttribute('required');
+        endDateInput.removeAttribute('required');
+        
+        // Clear values
+        startDateInput.value = '';
+        endDateInput.value = '';
+    }
+    
+    document.getElementById('customerReviewModal').style.display = 'block';
+}
+
+function closeCustomerReviewModal() {
+    document.getElementById('customerReviewModal').style.display = 'none';
+    document.getElementById('customerReviewForm').reset();
+}
+
+// Final Review Modal (After Interview)
+function openFinalReviewModal(candidateId, action) {
+    document.getElementById('finalReviewCandidateId').value = candidateId;
+    document.getElementById('finalReviewAction').value = action;
+    document.getElementById('finalReviewTitle').textContent = 
+        action === 'accept' ? 'Final Accept' : 'Final Reject';
+    document.getElementById('finalReviewModal').style.display = 'block';
+}
+
+function closeFinalReviewModal() {
+    document.getElementById('finalReviewModal').style.display = 'none';
+    document.getElementById('finalReviewForm').reset();
+}
+
+// Customer Review Form Submit
+document.getElementById('customerReviewForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const candidateId = document.getElementById('customerReviewCandidateId').value;
+    const action = document.getElementById('customerReviewAction').value;
+    const feedback = document.getElementById('customerFeedback').value;
+    const interviewStartDate = document.getElementById('interviewStartDate').value;
+    const interviewEndDate = document.getElementById('interviewEndDate').value;
+    
+    const payload = { action, feedback };
+    
+    // Include interview date range if accepting
+    if (action === 'accept' && interviewStartDate && interviewEndDate) {
+        payload.interview_date_range_start = interviewStartDate;
+        payload.interview_date_range_end = interviewEndDate;
+    }
+    
+    try {
+        const response = await fetch(`/api/customer-review/${candidateId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            closeCustomerReviewModal();
+            // Go back and reload the submissions page
+            window.history.back();
+            setTimeout(() => {
+                window.location.reload();
+            }, 100);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+// Final Review Form Submit
+document.getElementById('finalReviewForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const candidateId = document.getElementById('finalReviewCandidateId').value;
+    const action = document.getElementById('finalReviewAction').value;
+    const feedback = document.getElementById('finalFeedback').value;
+    
+    try {
+        const response = await fetch(`/api/final-review/${candidateId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ action, feedback })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            closeFinalReviewModal();
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+window.onclick = function(event) {
+    const customerReviewModal = document.getElementById('customerReviewModal');
+    const finalReviewModal = document.getElementById('finalReviewModal');
+    
+    if (event.target == customerReviewModal) {
+        closeCustomerReviewModal();
+    }
+    if (event.target == finalReviewModal) {
+        closeFinalReviewModal();
+    }
+}
+</script>
+
+<style>
+.preview-container {
+    display: grid;
+    gap: 2rem;
+}
+
+.candidate-info-card,
+.resume-preview-card,
+.quick-actions-card {
+    background: white;
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.candidate-info-card h2,
+.resume-preview-card h2,
+.quick-actions-card h2 {
+    color: #667eea;
+    margin-bottom: 1.5rem;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.info-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.info-item label {
+    font-weight: 600;
+    color: #666;
+}
+
+.info-item span {
+    color: #333;
+}
+
+.resume-viewer {
+    min-height: 400px;
+}
+
+.preview-note {
+    text-align: center;
+    margin-top: 1rem;
+    color: #666;
+}
+
+.preview-unavailable {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.preview-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+}
+
+.preview-unavailable h3 {
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+
+.preview-unavailable p {
+    color: #666;
+    margin-bottom: 1.5rem;
+}
+
+.action-buttons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.interview-info,
+.status-info {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+
+.interview-info h4 {
+    color: #667eea;
+    margin-bottom: 1rem;
+}
+
+.interview-info p {
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+</style>
+{% endblock %}

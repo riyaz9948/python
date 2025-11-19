@@ -1,0 +1,1974 @@
+{% extends "base.html" %}
+
+{% block title %}WPP Timesheet - WPP Media{% endblock %}
+
+{% block body_class %}wpp-timesheet-page{% endblock %}
+
+{% block content %}
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: 100vh;
+}
+
+.timesheet-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+/* Navbar */
+.timesheet-navbar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1rem 2rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.timesheet-navbar h1 {
+    color: white;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.navbar-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.notification-badge {
+    background: #dc3545;
+    color: white;
+    border-radius: 50%;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-left: 0.5rem;
+}
+
+.btn {
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-back {
+    background: white;
+    color: #667eea;
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.9);
+    transform: translateY(-2px);
+}
+
+.btn-primary {
+    background: #28a745;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #218838;
+    transform: translateY(-2px);
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #333;
+}
+
+.btn-warning:hover {
+    background: #e0a800;
+}
+
+.btn-info {
+    background: #17a2b8;
+    color: white;
+}
+
+.btn-info:hover {
+    background: #138496;
+}
+
+/* Content Area */
+.timesheet-content {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.content-header h2 {
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.timesheet-group {
+    margin-bottom: 2.5rem;
+}
+
+.timesheet-group-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.8rem;
+}
+
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+}
+
+thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+thead th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #f8f9fa;
+}
+
+tbody td {
+    padding: 0.8rem 1rem;
+}
+
+.checkbox-cell {
+    text-align: center;
+    width: 50px;
+}
+
+.checkbox-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.invoice-cell {
+    text-align: center;
+}
+
+.invoice-btn {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    background: #17a2b8;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.invoice-btn:hover {
+    background: #138496;
+}
+
+/* Submit Section */
+.submit-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1.5rem;
+    border-top: 2px solid #e0e0e0;
+}
+
+.submit-info {
+    color: #666;
+    font-size: 0.95rem;
+}
+
+.submit-buttons {
+    display: flex;
+    gap: 1rem;
+}
+
+.success-message {
+    background: #d4edda;
+    color: #155724;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    border: 1px solid #c3e6cb;
+    display: none;
+}
+
+.summary-box {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    border-left: 4px solid #667eea;
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+.summary-content {
+    flex: 1;
+}
+
+.summary-right {
+    min-width: 300px;
+}
+
+.summary-box h3 {
+    color: #667eea;
+    margin-bottom: 1rem;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.summary-item {
+    background: white;
+    padding: 1rem;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.summary-label {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 0.5rem;
+}
+
+.summary-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+/* Month Picker Styles */
+.month-picker-section {
+    background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);
+}
+
+.month-picker-label {
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.month-picker-input {
+    background: white;
+    border: none;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #2c3e50;
+    cursor: pointer;
+    width: 100%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s;
+}
+
+.month-picker-input:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+}
+
+.month-picker-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+}
+
+/* Custom Popup Modal */
+.custom-popup-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.2s ease;
+}
+
+.custom-popup-overlay.active {
+    display: flex;
+}
+
+.custom-popup {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 450px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    animation: slideIn 0.3s ease;
+    text-align: center;
+}
+
+.custom-popup-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.custom-popup-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 1rem;
+}
+
+.custom-popup-message {
+    font-size: 1rem;
+    color: #555;
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+}
+
+.custom-popup-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.custom-popup-btn {
+    padding: 0.75rem 2rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.custom-popup-btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.custom-popup-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.custom-popup-btn-secondary {
+    background: #e0e0e0;
+    color: #555;
+}
+
+.custom-popup-btn-secondary:hover {
+    background: #d0d0d0;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+</style>
+
+<div class="timesheet-container">
+    <!-- Navbar -->
+    <div class="timesheet-navbar">
+        <h1>📋 WPP Timesheet Review</h1>
+        <div class="navbar-actions">
+            <span style="color: white; font-size: 0.9rem;">
+                🔔 Pending Approvals: <span class="notification-badge" id="pendingCount">0</span>
+            </span>
+            <a href="/wpp-portal" class="btn btn-back">← Back to Home</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="timesheet-content">
+        <div id="successMessage" class="success-message"></div>
+
+        <!-- Summary Box -->
+        <div class="summary-box">
+            <div class="summary-content">
+                <h3>📊 Timesheet Summary</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">Total Entries</div>
+                        <div class="summary-value" id="totalEntries">0</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Approved</div>
+                        <div class="summary-value" id="selectedEntries">0</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Total Invoice Amount</div>
+                        <div class="summary-value" id="totalAmount">$0.00</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Total Approved Amount</div>
+                        <div class="summary-value" id="approvedAmount" style="color: #28a745;">$0.00</div>
+                    </div>
+                </div>
+            </div>
+            <div class="summary-right">
+                <!-- Month Picker Section -->
+                <div class="month-picker-section">
+                    <label class="month-picker-label">Select Month:</label>
+                    <input type="month" id="monthPicker" class="month-picker-input" onchange="onMonthChange()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Timesheets Section -->
+        <div id="pendingSection" style="display: block;">
+            <div class="content-header">
+                <h2>📅 Timesheet Requests</h2>
+            </div>
+
+            <!-- Timesheet groups will be rendered here -->
+            <div id="timesheetGroupsContainer">
+                <!-- Groups will be dynamically generated -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Popup Modal -->
+<div class="custom-popup-overlay" id="customPopup">
+    <div class="custom-popup">
+        <div class="custom-popup-icon" id="popupIcon">⚠️</div>
+        <div class="custom-popup-title" id="popupTitle">Alert</div>
+        <div class="custom-popup-message" id="popupMessage">Message</div>
+        <div class="custom-popup-buttons">
+            <button class="custom-popup-btn custom-popup-btn-primary" id="popupOkBtn" onclick="closePopup()">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- Approve Confirmation Modal -->
+<div class="custom-popup-overlay" id="approveModal" style="display: none;">
+    <div class="custom-popup" style="max-width: 600px;">
+        <div class="custom-popup-icon">✅</div>
+        <div class="custom-popup-title">Approve Timesheet</div>
+        <div class="custom-popup-message" id="approveMessage">Do you want to approve the selected timesheet(s)?</div>
+        
+        <!-- Timesheet Details (shown only for individual approval) -->
+        <div id="approveTimesheetDetails" style="margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 6px; text-align: left; display: none;">
+            <table style="width: 100%; font-size: 0.9rem;">
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Name:</td><td id="approveName" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Approver:</td><td id="approveApprover" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Billable Days:</td><td id="approveDays" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Current Location:</td><td id="approveLocation" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Rate (USD)/Day:</td><td id="approveRate" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Invoice Amount (USD):</td><td id="approveAmount" style="padding: 0.3rem; color: #28a745; font-weight: 700;"></td></tr>
+            </table>
+        </div>
+        
+        <div style="margin: 1.5rem 0; text-align: left; padding: 1rem; background: #e7f3ff; border-radius: 6px; border: 2px solid #667eea;">
+            <label style="display: flex; align-items: center; cursor: pointer;">
+                <input type="checkbox" id="approveTermsCheckbox" style="margin-right: 0.5rem; width: 18px; height: 18px; cursor: pointer;">
+                <span style="font-size: 0.95rem; font-weight: 600;">I accept the terms and conditions to approve the selected timesheet(s)</span>
+            </label>
+        </div>
+        <div class="custom-popup-buttons">
+            <button class="custom-popup-btn" onclick="closeApproveModal()" style="background: #6c757d;">Cancel</button>
+            <button class="custom-popup-btn custom-popup-btn-primary" onclick="confirmApprove()" style="background: #28a745;">Approve</button>
+        </div>
+    </div>
+</div>
+
+<!-- Individual Reject Reason Modal (WITH Details) -->
+<div class="custom-popup-overlay" id="rejectModal" style="display: none;">
+    <div class="custom-popup" style="max-width: 600px;">
+        <div class="custom-popup-icon" style="background: #dc3545;">❌</div>
+        <div class="custom-popup-title">Reject Timesheet</div>
+        <div class="custom-popup-message">Please provide a reason for rejection:</div>
+        
+        <!-- Timesheet Details (for individual reject) -->
+        <div id="rejectTimesheetDetails" style="margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 6px; text-align: left;">
+            <table style="width: 100%; font-size: 0.9rem;">
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Name:</td><td id="rejectName" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Approver:</td><td id="rejectApprover" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Billable Days:</td><td id="rejectDays" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Location:</td><td id="rejectLocation" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Rate (USD)/Day:</td><td id="rejectRate" style="padding: 0.3rem;"></td></tr>
+                <tr><td style="padding: 0.3rem; font-weight: 600;">Invoice Amount:</td><td id="rejectAmount" style="padding: 0.3rem; color: #dc3545; font-weight: 700;"></td></tr>
+            </table>
+        </div>
+        
+        <div style="margin: 1.5rem 0;">
+            <textarea id="rejectReasonInput" rows="4" placeholder="Enter rejection reason..." style="width: 100%; padding: 0.75rem; border: 2px solid #dc3545; border-radius: 6px; font-size: 0.95rem; resize: vertical;"></textarea>
+        </div>
+        <div class="custom-popup-buttons">
+            <button class="custom-popup-btn" onclick="closeRejectModal()" style="background: #6c757d;">Cancel</button>
+            <button class="custom-popup-btn custom-popup-btn-primary" onclick="confirmReject()" style="background: #dc3545;">Submit Rejection</button>
+        </div>
+    </div>
+</div>
+
+<!-- Batch Reject Reason Modal (WITHOUT Details) -->
+<div class="custom-popup-overlay" id="batchRejectModal" style="display: none;">
+    <div class="custom-popup" style="max-width: 600px;">
+        <div class="custom-popup-icon" style="background: #dc3545;">❌</div>
+        <div class="custom-popup-title">Reject Selected Timesheets</div>
+        <div class="custom-popup-message" id="batchRejectMessage">Please provide a reason for rejecting the selected timesheets:</div>
+        
+        <!-- Count Badge -->
+        <div style="margin: 1rem 0; padding: 0.75rem; background: #fff3cd; border: 2px solid #ffc107; border-radius: 6px; text-align: center;">
+            <span style="font-size: 1.1rem; font-weight: 600; color: #856404;">
+                📋 Rejecting <span id="batchRejectCount" style="color: #dc3545; font-size: 1.3rem;">0</span> timesheet(s)
+            </span>
+        </div>
+        
+        <div style="margin: 1.5rem 0;">
+            <textarea id="batchRejectReasonInput" rows="4" placeholder="Enter rejection reason..." style="width: 100%; padding: 0.75rem; border: 2px solid #dc3545; border-radius: 6px; font-size: 0.95rem; resize: vertical;"></textarea>
+        </div>
+        <div class="custom-popup-buttons">
+            <button class="custom-popup-btn" onclick="closeBatchRejectModal()" style="background: #6c757d;">Cancel</button>
+            <button class="custom-popup-btn custom-popup-btn-primary" onclick="confirmBatchReject()" style="background: #dc3545;">Submit Rejection</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let timesheetData = [];
+let allTimesheetData = []; // Store all data for filtering
+let processedTimesheets = new Set(); // Track processed timesheet IDs
+let processedTimesheetsDetails = {}; // Track details of processed timesheets {id: {status: 'approved'|'rejected', reason: ''}}
+
+// Load processed timesheets from localStorage
+function loadProcessedTimesheets() {
+    const stored = localStorage.getItem('processedTimesheets');
+    const storedDetails = localStorage.getItem('processedTimesheetsDetails');
+    
+    if (stored) {
+        try {
+            const parsed = JSON.parse(stored);
+            processedTimesheets = new Set(parsed);
+        } catch (e) {
+            console.error('Error loading processed timesheets:', e);
+            processedTimesheets = new Set();
+        }
+    }
+    
+    if (storedDetails) {
+        try {
+            processedTimesheetsDetails = JSON.parse(storedDetails);
+        } catch (e) {
+            console.error('Error loading processed timesheets details:', e);
+            processedTimesheetsDetails = {};
+        }
+    }
+}
+
+// Save processed timesheets to localStorage
+function saveProcessedTimesheets() {
+    try {
+        localStorage.setItem('processedTimesheets', JSON.stringify([...processedTimesheets]));
+        localStorage.setItem('processedTimesheetsDetails', JSON.stringify(processedTimesheetsDetails));
+    } catch (e) {
+        console.error('Error saving processed timesheets:', e);
+    }
+}
+
+// Initialize processed timesheets on page load
+loadProcessedTimesheets();
+
+// Custom popup functions
+function showPopup(title, message, icon = '⚠️') {
+    document.getElementById('popupTitle').textContent = title;
+    document.getElementById('popupMessage').textContent = message;
+    document.getElementById('popupIcon').textContent = icon;
+    document.getElementById('customPopup').classList.add('active');
+}
+
+function closePopup() {
+    document.getElementById('customPopup').classList.remove('active');
+}
+
+// Load all timesheets on page load
+async function loadPendingTimesheets() {
+    try {
+        const response = await fetch('/api/get-all-timesheets');
+        const result = await response.json();
+
+        if (result.success) {
+            // Show ALL timesheets (pending, approved, rejected)
+            const allTimesheets = [
+                ...(result.pending || []),
+                ...(result.approved || []),
+                ...(result.unapproved || [])
+            ];
+            
+            if (allTimesheets.length > 0) {
+                allTimesheetData = allTimesheets;
+                timesheetData = allTimesheets;
+                
+                // Clear localStorage - we rely on database status now
+                processedTimesheets.clear();
+                processedTimesheetsDetails = {};
+                saveProcessedTimesheets();
+                
+                // Initialize month picker and filter by current month
+                initializeMonthPicker();
+                const now = new Date();
+                filterByMonth(now.getMonth(), now.getFullYear());
+                
+                document.getElementById('pendingSection').style.display = 'block';
+            } else {
+                document.getElementById('pendingSection').style.display = 'none';
+                // Show empty state message
+                document.getElementById('timesheetGroupsContainer').innerHTML = '<div style="text-align: center; padding: 3rem; color: #999;"><div style="font-size: 3rem; margin-bottom: 1rem;">✨</div><p>No timesheets found. Upload timesheets from TCS portal to get started!</p></div>';
+            }
+        }
+    } catch (error) {
+        console.error('Error loading timesheets:', error);
+    }
+}
+
+// Track approved and rejected timesheets
+let approvedTimesheets = [];
+let rejectedTimesheets = [];
+let currentTimesheetId = null;
+let isMultipleApprove = false;
+let currentSubmitTime = null;
+
+// Render timesheets grouped by submission date/time
+function renderTimesheets(filteredData = null) {
+    const container = document.getElementById('timesheetGroupsContainer');
+    container.innerHTML = '';
+    
+    const dataToRender = filteredData || timesheetData;
+    
+    // Group timesheets by submittedAt
+    const groupedData = {};
+    dataToRender.forEach(timesheet => {
+        const submitTime = timesheet.submittedAt || 'Unknown';
+        if (!groupedData[submitTime]) {
+            groupedData[submitTime] = [];
+        }
+        groupedData[submitTime].push(timesheet);
+    });
+    
+    // Sort submission times in descending order (latest first)
+    const sortedSubmitTimes = Object.keys(groupedData).sort().reverse();
+    
+    // Render each group
+    sortedSubmitTimes.forEach(submitTime => {
+        const group = groupedData[submitTime];
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'timesheet-group';
+        
+        // Group header with Download All button
+        const header = document.createElement('div');
+        header.className = 'timesheet-group-header';
+        header.innerHTML = `
+            <span>📅 Timesheet Request (${submitTime})</span>
+            <button class="btn btn-info" onclick="downloadAllInvoices('${submitTime}')" style="padding: 0.5rem 1rem; font-size: 0.9rem; background: #17a2b8; margin-left: auto;">
+                📄 Invoices Summary
+            </button>
+        `;
+        groupDiv.appendChild(header);
+        
+        // Table container
+        const tableContainer = document.createElement('div');
+        tableContainer.className = 'table-container';
+        
+        const table = document.createElement('table');
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th class="checkbox-cell">
+                        <input type="checkbox" class="group-select-all" onchange="toggleGroupSelectAll(this, '${submitTime}')" checked>
+                    </th>
+                    <th>Name</th>
+                    <th>Approver</th>
+                    <th>Billable Days</th>
+                    <th>Current Location</th>
+                    <th>Rate (USD)/Day</th>
+                    <th>Invoice Amount (USD)</th>
+                    <th>Remark</th>
+                    <th>Action</th>
+                    <th>Invoice</th>
+                </tr>
+            </thead>
+            <tbody class="group-tbody" data-submit-time="${submitTime}">
+            </tbody>
+        `;
+        
+        const tbody = table.querySelector('tbody');
+        group.forEach((timesheet, index) => {
+            const row = document.createElement('tr');
+            row.dataset.timesheetId = timesheet.id || index;
+            row.dataset.submittedAt = timesheet.submittedAt || '';
+            
+            // Check timesheet status from database
+            const status = timesheet.status || 'pending';
+            const isApproved = status === 'approved';
+            const isRejected = status === 'unapproved';
+            const isPending = status === 'pending';
+            
+            // Update processedTimesheetsDetails based on database status
+            if (isApproved) {
+                processedTimesheetsDetails[timesheet.id] = {
+                    status: 'approved',
+                    reason: ''
+                };
+            } else if (isRejected) {
+                processedTimesheetsDetails[timesheet.id] = {
+                    status: 'unapproved',
+                    reason: timesheet.reason || 'Rejected'
+                };
+            }
+            
+            row.innerHTML = `
+                <td class="checkbox-cell">
+                    <input type="checkbox" class="row-checkbox" ${isPending ? 'checked' : ''} ${!isPending ? 'disabled' : ''}>
+                </td>
+                <td>${timesheet.name}</td>
+                <td>${timesheet.approver}</td>
+                <td>${timesheet.billableDays}</td>
+                <td>${timesheet.location}</td>
+                <td>$${timesheet.rate}</td>
+                <td class="invoice-amount">$${timesheet.invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                <td id="remark-${timesheet.id}">${isRejected ? (timesheet.reason || 'Rejected') : (isApproved ? 'Approved' : '-')}</td>
+                <td id="action-${timesheet.id}">
+                    ${isPending ? `
+                        <button class="btn btn-primary" onclick="approveTimesheet(${timesheet.id})" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; margin-right: 0.5rem;">✅ Approve</button>
+                        <button class="btn btn-danger" onclick="rejectTimesheet(${timesheet.id})" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">❌ Reject</button>
+                    ` : (isApproved ? '<span style="color: #28a745; font-weight: 600;">✅ Approved</span>' : '<span style="color: #dc3545; font-weight: 600;">❌ Rejected</span>')}
+                </td>
+                <td id="invoice-${timesheet.id}">${isApproved ? `<button class="btn btn-info" onclick="downloadPendingInvoice(${timesheet.id})" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">📄 Download</button>` : '-'}</td>
+            `;
+            
+            // Apply background color based on status
+            if (isApproved) {
+                row.style.backgroundColor = '#d4edda';
+            } else if (isRejected) {
+                row.style.backgroundColor = '#f8d7da';
+            }
+            
+            tbody.appendChild(row);
+        });
+        
+        tableContainer.appendChild(table);
+        groupDiv.appendChild(tableContainer);
+        
+        // Submit section for each group
+        const submitSection = document.createElement('div');
+        submitSection.className = 'submit-section';
+        // Count only pending timesheets in this group
+        const pendingCount = group.filter(t => (t.status || 'pending') === 'pending').length;
+        
+        submitSection.innerHTML = `
+            <div class="submit-info">
+                <strong>Total in this batch:</strong> <span class="group-total">${group.length}</span> | 
+                <strong>Pending:</strong> <span class="group-selected">${pendingCount}</span>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-primary" onclick="approveGroupSelected('${submitTime}')" style="background: #28a745;">✅ Approve Selected</button>
+                <button class="btn btn-danger" onclick="rejectGroupSelected('${submitTime}')" style="background: #dc3545;">❌ Reject Selected</button>
+            </div>
+        `;
+        groupDiv.appendChild(submitSection);
+        
+        container.appendChild(groupDiv);
+    });
+    
+    updateCounts();
+}
+
+// Toggle select all for a specific group
+function toggleGroupSelectAll(checkbox, submitTime) {
+    const tbody = document.querySelector(`tbody[data-submit-time="${submitTime}"]`);
+    const checkboxes = tbody.querySelectorAll('.row-checkbox:not([disabled])');
+    checkboxes.forEach(cb => cb.checked = checkbox.checked);
+    updateGroupCounts(submitTime);
+    updateCounts();
+}
+
+// Update counts for a specific group
+function updateGroupCounts(submitTime) {
+    const tbody = document.querySelector(`tbody[data-submit-time="${submitTime}"]`);
+    const groupSection = tbody.closest('.timesheet-group');
+    const totalRows = tbody.querySelectorAll('tr').length;
+    const selectedRows = tbody.querySelectorAll('.row-checkbox:checked').length;
+    
+    groupSection.querySelector('.group-total').textContent = totalRows;
+    groupSection.querySelector('.group-selected').textContent = selectedRows;
+}
+
+// Approve selected timesheets in a specific group
+function approveGroupSelected(submitTime) {
+    const tbody = document.querySelector(`tbody[data-submit-time="${submitTime}"]`);
+    const selectedCheckboxes = tbody.querySelectorAll('.row-checkbox:checked');
+    
+    if (selectedCheckboxes.length === 0) {
+        showPopup('No Selection', 'Please select at least one timesheet to approve!', '⚠️');
+        return;
+    }
+    
+    const count = selectedCheckboxes.length;
+    
+    // Show message with candidate count
+    showPopup('Approve Selected Timesheets', `You are about to approve ${count} candidate${count > 1 ? 's' : ''} timesheet${count > 1 ? 's' : ''}. Do you want to proceed?`, '✅');
+    
+    // Hide details section for multiple selections
+    document.getElementById('approveTimesheetDetails').style.display = 'none';
+    
+    // Show approve modal for multiple
+    isMultipleApprove = true;
+    currentSubmitTime = submitTime;
+    document.getElementById('approveMessage').textContent = `Do you want to approve ${count} selected timesheet${count > 1 ? 's' : ''}?`;
+    document.getElementById('approveTermsCheckbox').checked = false;
+    document.getElementById('approveModal').style.display = 'flex';
+}
+
+// Reject selected timesheets in a specific group
+function rejectGroupSelected(submitTime) {
+    const tbody = document.querySelector(`tbody[data-submit-time="${submitTime}"]`);
+    const selectedCheckboxes = tbody.querySelectorAll('.row-checkbox:checked');
+    
+    if (selectedCheckboxes.length === 0) {
+        showPopup('No Selection', 'Please select at least one timesheet to reject!', '⚠️');
+        return;
+    }
+    
+    const count = selectedCheckboxes.length;
+    const timesheetIds = [];
+    
+    selectedCheckboxes.forEach(checkbox => {
+        const row = checkbox.closest('tr');
+        const timesheetId = parseInt(row.dataset.timesheetId);
+        timesheetIds.push(timesheetId);
+    });
+    
+    // Update modal message with count
+    document.getElementById('batchRejectMessage').textContent = `Please provide a reason for rejecting the selected timesheets:`;
+    document.getElementById('batchRejectCount').textContent = count;
+    
+    // Show batch rejection modal WITHOUT details
+    document.getElementById('batchRejectModal').style.display = 'flex';
+    document.getElementById('batchRejectReasonInput').value = '';
+    
+    // Store all IDs for batch rejection
+    window.batchRejectIds = timesheetIds;
+}
+
+// Approve individual timesheet - Show modal
+function approveTimesheet(timesheetId) {
+    currentTimesheetId = timesheetId;
+    isMultipleApprove = false;
+    
+    // Get timesheet data and populate details
+    const timesheet = timesheetData.find(t => t.id == timesheetId);
+    if (timesheet) {
+        document.getElementById('approveName').textContent = timesheet.name;
+        document.getElementById('approveApprover').textContent = timesheet.approver;
+        document.getElementById('approveDays').textContent = timesheet.billableDays;
+        document.getElementById('approveLocation').textContent = timesheet.location;
+        document.getElementById('approveRate').textContent = '$' + timesheet.rate;
+        document.getElementById('approveAmount').textContent = '$' + timesheet.invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2});
+        
+        // Show details section for individual approval
+        document.getElementById('approveTimesheetDetails').style.display = 'block';
+    }
+    
+    document.getElementById('approveMessage').textContent = "Do you want to approve this candidate's timesheet?";
+    document.getElementById('approveTermsCheckbox').checked = false;
+    document.getElementById('approveModal').style.display = 'flex';
+}
+
+// Close approve modal
+function closeApproveModal() {
+    document.getElementById('approveModal').style.display = 'none';
+    currentTimesheetId = null;
+    isMultipleApprove = false;
+}
+
+// Confirm approve
+async function confirmApprove() {
+    const termsChecked = document.getElementById('approveTermsCheckbox').checked;
+    
+    if (!termsChecked) {
+        alert('Please accept the terms and conditions to approve the timesheet.');
+        return;
+    }
+    
+    const timesheetsToApprove = [];
+    
+    if (isMultipleApprove) {
+        // Approve all selected checkboxes in the current group
+        const tbody = document.querySelector(`tbody[data-submit-time="${currentSubmitTime}"]`);
+        const selectedCheckboxes = tbody.querySelectorAll('.row-checkbox:checked');
+        selectedCheckboxes.forEach(checkbox => {
+            const row = checkbox.closest('tr');
+            const timesheetId = parseInt(row.dataset.timesheetId);
+            const timesheet = timesheetData.find(t => t.id == timesheetId);
+            if (timesheet) {
+                timesheetsToApprove.push(timesheet);
+            }
+        });
+    } else {
+        // Approve single timesheet
+        const timesheet = timesheetData.find(t => t.id == currentTimesheetId);
+        if (timesheet) {
+            timesheetsToApprove.push(timesheet);
+        }
+    }
+    
+    // Submit to backend immediately
+    await submitApprovalsToBackend(timesheetsToApprove);
+    
+    closeApproveModal();
+}
+
+// Submit approvals to backend and update UI
+async function submitApprovalsToBackend(timesheets) {
+    if (timesheets.length === 0) return;
+    
+    const approvedData = timesheets.map(ts => ({
+        id: ts.id,
+        name: ts.name,
+        approver: ts.approver,
+        billableDays: ts.billableDays,
+        location: ts.location,
+        rate: ts.rate,
+        invoiceAmount: ts.invoiceAmount,
+        remark: '',
+        status: 'approved'
+    }));
+    
+    try {
+        const response = await fetch('/api/approve-timesheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                approved: approvedData,
+                unapproved: []
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('success', `Successfully approved ${timesheets.length} timesheet(s)!`);
+            
+            // Update UI to show approved status (keep rows visible)
+            timesheets.forEach(ts => {
+                // Update processedTimesheetsDetails to track approved status
+                processedTimesheetsDetails[ts.id] = {
+                    status: 'approved',
+                    reason: ''
+                };
+                
+                const row = document.querySelector(`tr[data-timesheet-id="${ts.id}"]`);
+                if (row) {
+                    // Disable checkbox
+                    const checkbox = row.querySelector('.row-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                        checkbox.disabled = true;
+                    }
+                    
+                    // Change background to green
+                    row.style.backgroundColor = '#d4edda';
+                    
+                    // Update remark
+                    const remarkCell = row.querySelector(`#remark-${ts.id}`);
+                    if (remarkCell) remarkCell.textContent = 'Approved';
+                    
+                    // Update action column
+                    const actionCell = row.querySelector(`#action-${ts.id}`);
+                    if (actionCell) {
+                        actionCell.innerHTML = '<span style="color: #28a745; font-weight: 600;">✅ Approved</span>';
+                    }
+                    
+                    // Show download invoice button
+                    const invoiceCell = row.querySelector(`#invoice-${ts.id}`);
+                    if (invoiceCell) {
+                        invoiceCell.innerHTML = `<button class="btn btn-info" onclick="downloadPendingInvoice(${ts.id})" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">📄 Download</button>`;
+                    }
+                }
+            });
+            
+            // Save to localStorage
+            saveProcessedTimesheets();
+            
+            updateCounts();
+        } else {
+            showPopup('Error', 'Error approving timesheets: ' + result.message, '❌');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showPopup('Error', 'Error approving timesheets. Please try again.', '❌');
+    }
+}
+
+// Reject individual timesheet - Show modal WITH details
+function rejectTimesheet(timesheetId) {
+    currentTimesheetId = timesheetId;
+    
+    // Get timesheet data and populate details
+    const timesheet = timesheetData.find(t => t.id == timesheetId);
+    if (timesheet) {
+        document.getElementById('rejectName').textContent = timesheet.name;
+        document.getElementById('rejectApprover').textContent = timesheet.approver;
+        document.getElementById('rejectDays').textContent = timesheet.billableDays;
+        document.getElementById('rejectLocation').textContent = timesheet.location;
+        document.getElementById('rejectRate').textContent = '$' + timesheet.rate;
+        document.getElementById('rejectAmount').textContent = '$' + timesheet.invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2});
+    }
+    
+    document.getElementById('rejectReasonInput').value = '';
+    document.getElementById('rejectModal').style.display = 'flex';
+}
+
+// Close reject modal
+function closeRejectModal() {
+    document.getElementById('rejectModal').style.display = 'none';
+    currentTimesheetId = null;
+}
+
+// Close batch reject modal
+function closeBatchRejectModal() {
+    document.getElementById('batchRejectModal').style.display = 'none';
+    window.batchRejectIds = null;
+}
+
+// Confirm batch reject
+async function confirmBatchReject() {
+    const reason = document.getElementById('batchRejectReasonInput').value.trim();
+    
+    if (!reason) {
+        alert('Please provide a reason for rejection.');
+        return;
+    }
+    
+    const idsToReject = window.batchRejectIds || [];
+    
+    if (idsToReject.length === 0) {
+        alert('No timesheets selected for rejection.');
+        return;
+    }
+    
+    // Collect timesheets to reject
+    const timesheetsToReject = [];
+    for (const timesheetId of idsToReject) {
+        const timesheet = timesheetData.find(t => t.id == timesheetId);
+        if (timesheet) {
+            timesheetsToReject.push({...timesheet, reason: reason});
+        }
+    }
+    
+    // Submit rejections to backend
+    await submitRejectionsToBackend(timesheetsToReject, reason);
+    
+    // Clear batch reject IDs
+    window.batchRejectIds = null;
+    
+    closeBatchRejectModal();
+}
+
+// Confirm reject (individual)
+async function confirmReject() {
+    const reason = document.getElementById('rejectReasonInput').value.trim();
+    
+    if (!reason) {
+        alert('Please provide a reason for rejection.');
+        return;
+    }
+    
+    // Find the timesheet
+    const timesheet = timesheetData.find(t => t.id == currentTimesheetId);
+    if (!timesheet) {
+        alert('Timesheet not found.');
+        return;
+    }
+    
+    // Submit rejection to backend
+    await submitRejectionsToBackend([timesheet], reason);
+    
+    closeRejectModal();
+}
+
+// Submit rejections to backend and update UI
+async function submitRejectionsToBackend(timesheets, reason) {
+    if (timesheets.length === 0) return;
+    
+    const unapprovedData = timesheets.map(ts => ({
+        id: ts.id,
+        name: ts.name,
+        approver: ts.approver,
+        billableDays: ts.billableDays,
+        location: ts.location,
+        rate: ts.rate,
+        invoiceAmount: ts.invoiceAmount,
+        remark: '',
+        status: 'unapproved',
+        reason: reason
+    }));
+    
+    try {
+        const response = await fetch('/api/approve-timesheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                approved: [],
+                unapproved: unapprovedData
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('success', `Successfully rejected ${timesheets.length} timesheet(s). TCS has been notified.`);
+            
+            // Update UI to show rejected status (keep rows visible)
+            timesheets.forEach(ts => {
+                // Update processedTimesheetsDetails to track rejected status
+                processedTimesheetsDetails[ts.id] = {
+                    status: 'unapproved',
+                    reason: reason
+                };
+                
+                const row = document.querySelector(`tr[data-timesheet-id="${ts.id}"]`);
+                if (row) {
+                    // Disable checkbox
+                    const checkbox = row.querySelector('.row-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                        checkbox.disabled = true;
+                    }
+                    
+                    // Change background to red
+                    row.style.backgroundColor = '#f8d7da';
+                    
+                    // Update remark with rejection reason
+                    const remarkCell = row.querySelector(`#remark-${ts.id}`);
+                    if (remarkCell) remarkCell.textContent = reason;
+                    
+                    // Update action column
+                    const actionCell = row.querySelector(`#action-${ts.id}`);
+                    if (actionCell) {
+                        actionCell.innerHTML = '<span style="color: #dc3545; font-weight: 600;">❌ Rejected</span>';
+                    }
+                    
+                    // No invoice download for rejected
+                    const invoiceCell = row.querySelector(`#invoice-${ts.id}`);
+                    if (invoiceCell) {
+                        invoiceCell.textContent = '-';
+                    }
+                }
+            });
+            
+            // Save to localStorage
+            saveProcessedTimesheets();
+            
+            updateCounts();
+        } else {
+            showPopup('Error', 'Error rejecting timesheets: ' + result.message, '❌');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showPopup('Error', 'Error rejecting timesheets. Please try again.', '❌');
+    }
+}
+
+// Update counts and summary
+function updateCounts() {
+    const allRows = document.querySelectorAll('.group-tbody tr');
+    const totalRows = allRows.length;
+    
+    // Count approved timesheets
+    let approvedCount = 0;
+    allRows.forEach(row => {
+        const timesheetId = parseInt(row.dataset.timesheetId);
+        const details = processedTimesheetsDetails[timesheetId] || {};
+        if (details.status === 'approved') {
+            approvedCount++;
+        }
+    });
+    
+    document.getElementById('totalEntries').textContent = totalRows;
+    document.getElementById('selectedEntries').textContent = approvedCount;
+    
+    // Calculate total amount for ALL timesheets (not just selected)
+    let totalAmount = 0;
+    let approvedAmount = 0;
+    allRows.forEach(row => {
+        const amountCell = row.querySelector('.invoice-amount');
+        if (amountCell) {
+            const amountText = amountCell.textContent;
+            const amount = parseFloat(amountText.replace(/[$,]/g, ''));
+            if (!isNaN(amount)) {
+                totalAmount += amount;
+                
+                // Add to approved amount if this timesheet is approved
+                const timesheetId = parseInt(row.dataset.timesheetId);
+                const details = processedTimesheetsDetails[timesheetId] || {};
+                if (details.status === 'approved') {
+                    approvedAmount += amount;
+                }
+            }
+        }
+    });
+    
+    document.getElementById('totalAmount').textContent = '$' + totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('approvedAmount').textContent = '$' + approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    
+    // Update pending count in navbar
+    const pendingRows = document.querySelectorAll('.group-tbody tr').length;
+    document.getElementById('pendingCount').textContent = pendingRows;
+}
+
+// Toggle select all
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateCounts();
+}
+
+// Update counts when checkbox changes
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('row-checkbox')) {
+        const row = e.target.closest('tr');
+        const tbody = row.closest('tbody');
+        const submitTime = tbody.dataset.submitTime;
+        if (submitTime) {
+            updateGroupCounts(submitTime);
+        }
+        updateCounts();
+    }
+});
+
+// Download invoice for pending timesheet
+function downloadPendingInvoice(timesheetId) {
+    const timesheet = timesheetData.find(t => t.id == timesheetId);
+    if (!timesheet) return;
+    
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('TIMESHEET INVOICE', 105, 20, { align: 'center' });
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('WPP Media Resource Management', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 20, 45);
+    
+    // Employee Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Employee Details', 20, 70);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Name: ' + timesheet.name, 20, 80);
+    doc.text('Approver: ' + timesheet.approver, 20, 90);
+    doc.text('Location: ' + timesheet.location, 20, 100);
+    
+    // Billing Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Billing Details', 20, 120);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Billable Days: ' + timesheet.billableDays, 20, 130);
+    doc.text('Rate per Day: $' + timesheet.rate, 20, 140);
+    
+    // Total Amount Box
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, 160, 170, 20, 'F');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Total Invoice Amount: $' + timesheet.invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2}), 105, 172, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by WPP Timesheet Management System', 105, 270, { align: 'center' });
+    
+    doc.save('Invoice_' + timesheet.name.replace(/\s+/g, '_') + '_' + new Date().toISOString().split('T')[0] + '.pdf');
+}
+
+// Download individual invoice
+function downloadIndividualInvoice(button) {
+    const { jsPDF } = window.jspdf;
+    const row = button.closest('tr');
+    
+    const name = row.cells[0].textContent;
+    const approver = row.cells[1].textContent;
+    const days = row.cells[2].textContent;
+    const location = row.cells[3].textContent;
+    const rate = row.cells[4].textContent;
+    const amount = row.cells[5].textContent;
+    
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('TIMESHEET INVOICE', 105, 20, { align: 'center' });
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('WPP Media Resource Management', 20, 40);
+    doc.setFontSize(10);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 20, 50);
+    
+    // Line
+    doc.setDrawColor(102, 126, 234);
+    doc.setLineWidth(0.5);
+    doc.line(20, 60, 190, 60);
+    
+    // Employee Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Employee Details', 20, 75);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Name: ' + name, 20, 85);
+    doc.text('Approver: ' + approver, 20, 95);
+    doc.text('Location: ' + location, 20, 105);
+    
+    // Billing Details
+    doc.setFontSize(14);
+    doc.setTextColor(102, 126, 234);
+    doc.text('Billing Details', 20, 125);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Billable Days: ' + days, 20, 135);
+    doc.text('Rate per Day: ' + rate, 20, 145);
+    
+    // Total Amount Box
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, 170, 170, 20, 'F');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Total Invoice Amount: ' + amount, 105, 182, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by WPP Timesheet Management System', 105, 270, { align: 'center' });
+    doc.text('This is a computer-generated invoice', 105, 275, { align: 'center' });
+    
+    doc.save('Invoice_' + name.replace(/\s+/g, '_') + '.pdf');
+    
+    showMessage('success', 'Invoice downloaded for ' + name);
+}
+
+// Download overall invoice for approved timesheets
+function downloadOverallInvoice(type) {
+    const { jsPDF } = window.jspdf;
+    let rows;
+    
+    if (type === 'approved') {
+        rows = document.querySelectorAll('#approvedBody tr');
+    } else {
+        rows = document.querySelectorAll('.row-checkbox:checked');
+    }
+    
+    if (rows.length === 0) {
+        showPopup('No Timesheets', 'No timesheets available to generate invoice!', '📄');
+        return;
+    }
+    
+    // Header
+    const doc = new jsPDF();
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('OVERALL TIMESHEET INVOICE', 105, 20, { align: 'center' });
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('WPP Media Resource Management', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 20, 42);
+    doc.text('Total Entries: ' + rows.length, 20, 49);
+    
+    // Line
+    doc.setDrawColor(102, 126, 234);
+    doc.setLineWidth(0.5);
+    doc.line(20, 55, 190, 55);
+    
+    // Table Header
+    let yPos = 65;
+    doc.setFontSize(10);
+    doc.setTextColor(255, 255, 255);
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, yPos - 5, 170, 8, 'F');
+    doc.text('Name', 25, yPos);
+    doc.text('Days', 80, yPos);
+    doc.text('Rate', 110, yPos);
+    doc.text('Amount', 150, yPos);
+    
+    yPos += 10;
+    
+    // Table Data
+    let totalAmount = 0;
+    doc.setTextColor(0, 0, 0);
+    
+    rows.forEach((row, index) => {
+        let name, days, rate, amount;
+        
+        if (type === 'approved') {
+            name = row.cells[0].textContent;
+            days = row.cells[2].textContent;
+            rate = row.cells[4].textContent;
+            amount = row.cells[5].textContent;
+        } else {
+            const checkbox = row.querySelector('.row-checkbox');
+            if (!checkbox || !checkbox.checked) return;
+            name = row.cells[1].textContent;
+            days = row.cells[3].textContent;
+            rate = row.cells[5].textContent;
+            amount = row.cells[6].textContent;
+        }
+        
+        if (yPos > 250) {
+            doc.addPage();
+            yPos = 20;
+        }
+        
+        doc.text(name, 25, yPos);
+        doc.text(days, 80, yPos);
+        doc.text(rate, 110, yPos);
+        doc.text(amount, 150, yPos);
+        
+        const amountValue = parseFloat(amount.replace(/[$,]/g, ''));
+        totalAmount += amountValue;
+        
+        yPos += 8;
+    });
+    
+    // Total
+    yPos += 5;
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, yPos - 5, 170, 12, 'F');
+    doc.setFontSize(12);
+    doc.setTextColor(255, 255, 255);
+    doc.text('GRAND TOTAL: $' + totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2}), 105, yPos + 3, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by WPP Timesheet Management System', 105, 280, { align: 'center' });
+    
+    doc.save('Overall_Invoice_' + new Date().toISOString().split('T')[0] + '.pdf');
+    
+    showMessage('success', 'Overall invoice downloaded successfully!');
+}
+
+// Download all invoices for a specific batch (only approved timesheets)
+function downloadAllInvoices(submitTime) {
+    const { jsPDF } = window.jspdf;
+    
+    // Get all approved timesheets from this batch
+    const tbody = document.querySelector(`tbody[data-submit-time="${submitTime}"]`);
+    if (!tbody) {
+        showPopup('Error', 'Batch not found!', '❌');
+        return;
+    }
+    
+    const rows = tbody.querySelectorAll('tr');
+    const approvedTimesheets = [];
+    
+    rows.forEach(row => {
+        const timesheetId = parseInt(row.dataset.timesheetId);
+        const details = processedTimesheetsDetails[timesheetId] || {};
+        
+        // Only include approved timesheets
+        if (details.status === 'approved') {
+            const cells = row.querySelectorAll('td');
+            approvedTimesheets.push({
+                name: cells[1].textContent,
+                approver: cells[2].textContent,
+                billableDays: cells[3].textContent,
+                location: cells[4].textContent,
+                rate: cells[5].textContent.replace('$', ''),
+                invoiceAmount: cells[6].textContent.replace(/[$,]/g, '')
+            });
+        }
+    });
+    
+    if (approvedTimesheets.length === 0) {
+        showPopup('No Approved Timesheets', 'No approved timesheets found in this batch to generate invoice!', '⚠️');
+        return;
+    }
+    
+    // Create PDF
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(102, 126, 234);
+    doc.text('BATCH INVOICE SUMMARY', 105, 20, { align: 'center' });
+    
+    // Company Info
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('WPP Media Resource Management', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Batch Date: ' + submitTime, 20, 42);
+    doc.text('Invoice Date: ' + new Date().toLocaleDateString(), 20, 49);
+    doc.text('Total Approved Timesheets: ' + approvedTimesheets.length, 20, 56);
+    
+    // Line
+    doc.setDrawColor(102, 126, 234);
+    doc.setLineWidth(0.5);
+    doc.line(20, 65, 190, 65);
+    
+    // Table Header
+    doc.setFontSize(11);
+    doc.setTextColor(255, 255, 255);
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, 72, 170, 10, 'F');
+    doc.text('Name', 25, 79);
+    doc.text('Days', 80, 79);
+    doc.text('Rate (USD)', 110, 79);
+    doc.text('Amount (USD)', 150, 79);
+    
+    // Table Rows
+    let yPos = 90;
+    let totalAmount = 0;
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(10);
+    
+    approvedTimesheets.forEach((timesheet, index) => {
+        // Check if we need a new page
+        if (yPos > 250) {
+            doc.addPage();
+            yPos = 20;
+            
+            // Repeat header on new page
+            doc.setFontSize(11);
+            doc.setTextColor(255, 255, 255);
+            doc.setFillColor(102, 126, 234);
+            doc.rect(20, yPos - 8, 170, 10, 'F');
+            doc.text('Name', 25, yPos - 1);
+            doc.text('Days', 80, yPos - 1);
+            doc.text('Rate (USD)', 110, yPos - 1);
+            doc.text('Amount (USD)', 150, yPos - 1);
+            yPos += 10;
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(10);
+        }
+        
+        // Alternate row colors
+        if (index % 2 === 0) {
+            doc.setFillColor(245, 245, 245);
+            doc.rect(20, yPos - 5, 170, 8, 'F');
+        }
+        
+        doc.text(timesheet.name, 25, yPos);
+        doc.text(timesheet.billableDays, 80, yPos);
+        doc.text('$' + parseFloat(timesheet.rate).toFixed(2), 110, yPos);
+        doc.text('$' + parseFloat(timesheet.invoiceAmount).toLocaleString('en-US', {minimumFractionDigits: 2}), 150, yPos);
+        
+        totalAmount += parseFloat(timesheet.invoiceAmount);
+        yPos += 8;
+    });
+    
+    // Grand Total
+    yPos += 5;
+    doc.setFillColor(102, 126, 234);
+    doc.rect(20, yPos - 5, 170, 12, 'F');
+    doc.setFontSize(12);
+    doc.setTextColor(255, 255, 255);
+    doc.text('GRAND TOTAL: $' + totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2}), 105, yPos + 3, { align: 'center' });
+    
+    // Footer
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Generated by WPP Timesheet Management System', 105, 280, { align: 'center' });
+    doc.text('This is a computer-generated invoice and does not require a signature', 105, 285, { align: 'center' });
+    
+    // Save PDF
+    const fileName = 'Batch_Invoice_' + submitTime.replace(/[\s:]/g, '_') + '.pdf';
+    doc.save(fileName);
+    
+    showMessage('success', `Batch invoice with ${approvedTimesheets.length} approved timesheet(s) downloaded successfully!`);
+}
+
+// Selected Approve - Approve all checked timesheets
+function selectedApprove() {
+    const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+    
+    if (selectedCheckboxes.length === 0) {
+        showPopup('No Selection', 'Please select at least one timesheet to approve!', '⚠️');
+        return;
+    }
+    
+    const count = selectedCheckboxes.length;
+    
+    // Show message with candidate count
+    showPopup('Approve Selected Timesheets', `You are about to approve ${count} candidate${count > 1 ? 's' : ''} timesheet${count > 1 ? 's' : ''}. Do you want to proceed?`, '✅');
+    
+    // Show approve modal for multiple
+    isMultipleApprove = true;
+    document.getElementById('approveMessage').textContent = `Do you want to approve ${count} selected timesheet${count > 1 ? 's' : ''}?`;
+    document.getElementById('approveTermsCheckbox').checked = false;
+    document.getElementById('approveModal').style.display = 'flex';
+}
+
+// Submit approved timesheets to backend
+async function submitApprovedTimesheets() {
+    if (approvedTimesheets.length === 0) {
+        showPopup('No Approved Timesheets', 'Please approve at least one timesheet before submitting!', '⚠️');
+        return;
+    }
+    
+    const confirmApproval = confirm(`✅ Are you sure you want to submit ${approvedTimesheets.length} approved timesheet(s)?`);
+    
+    if (!confirmApproval) {
+        return;
+    }
+    
+    const approvedData = approvedTimesheets.map(ts => ({
+        id: ts.id,
+        name: ts.name,
+        approver: ts.approver,
+        billableDays: ts.billableDays,
+        location: ts.location,
+        rate: ts.rate,
+        invoiceAmount: ts.invoiceAmount,
+        remark: '',
+        status: 'approved'
+    }));
+    
+    try {
+        const response = await fetch('/api/approve-timesheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                approved: approvedData,
+                unapproved: []
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('success', `Successfully submitted ${approvedData.length} approved timesheet(s)!`);
+            
+            // Remove approved timesheets from table
+            approvedTimesheets.forEach(ts => {
+                const row = document.querySelector(`tr[data-timesheet-id="${ts.id}"]`);
+                if (row) row.remove();
+            });
+            
+            // Clear approved array
+            approvedTimesheets = [];
+            
+            // Update counts
+            updateCounts();
+            
+            // Reload data
+            await loadTimesheets();
+        } else {
+            showPopup('Error', 'Error processing timesheets: ' + result.message, '❌');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showPopup('Error', 'Error processing timesheets. Please try again.', '❌');
+    }
+}
+
+// Submit rejected timesheets
+async function submitRejectedTimesheets() {
+    if (rejectedTimesheets.length === 0) {
+        showPopup('No Rejected Timesheets', 'Please reject at least one timesheet before submitting!', '⚠️');
+        return;
+    }
+    
+    const confirmRejection = confirm(`❌ Are you sure you want to submit ${rejectedTimesheets.length} rejected timesheet(s)?`);
+    
+    if (!confirmRejection) {
+        return;
+    }
+    
+    const unapprovedData = rejectedTimesheets.map(ts => ({
+        id: ts.id,
+        name: ts.name,
+        approver: ts.approver,
+        billableDays: ts.billableDays,
+        location: ts.location,
+        rate: ts.rate,
+        invoiceAmount: ts.invoiceAmount,
+        remark: '',
+        status: 'unapproved',
+        reason: ts.reason
+    }));
+    
+    try {
+        const response = await fetch('/api/approve-timesheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                approved: [],
+                unapproved: unapprovedData
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showMessage('success', `Successfully submitted ${unapprovedData.length} rejected timesheet(s)! TCS has been notified.`);
+            
+            // Remove rejected timesheets from table
+            rejectedTimesheets.forEach(ts => {
+                const row = document.querySelector(`tr[data-timesheet-id="${ts.id}"]`);
+                if (row) row.remove();
+            });
+            
+            // Clear rejected array
+            rejectedTimesheets = [];
+            
+            // Update counts
+            updateCounts();
+            
+            // Reload data
+            await loadTimesheets();
+        } else {
+            showPopup('Error', 'Error processing timesheets: ' + result.message, '❌');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showPopup('Error', 'Error processing timesheets. Please try again.', '❌');
+    }
+}
+
+// Show message
+function showMessage(type, message) {
+    const successMsg = document.getElementById('successMessage');
+    successMsg.textContent = message;
+    successMsg.style.display = 'block';
+    setTimeout(() => {
+        successMsg.style.display = 'none';
+    }, 5000);
+}
+
+// Filter functions for approved timesheets
+let approvedData = [];
+function applyApprovedFilter() {
+    const startDate = document.getElementById('approvedFilterStartDate').value;
+    const endDate = document.getElementById('approvedFilterEndDate').value;
+    
+    if (!startDate || !endDate) {
+        showPopup('Date Selection Required', 'Please select both start and end dates for filtering.', '📅');
+        return;
+    }
+    
+    const filtered = approvedData.filter(timesheet => {
+        if (!timesheet.approvedAt) return false;
+        const approveDate = timesheet.approvedAt.split(' ')[0];
+        return approveDate >= startDate && approveDate <= endDate;
+    });
+    
+    renderApprovedTable(filtered);
+}
+
+function clearApprovedFilter() {
+    document.getElementById('approvedFilterStartDate').value = '';
+    document.getElementById('approvedFilterEndDate').value = '';
+    renderApprovedTable(approvedData);
+}
+
+function renderApprovedTable(data) {
+    const approvedBody = document.getElementById('approvedBody');
+    approvedBody.innerHTML = '';
+    
+    data.forEach(timesheet => {
+        const row = approvedBody.insertRow();
+        row.innerHTML = `
+            <td>${timesheet.name}</td>
+            <td>${timesheet.approver}</td>
+            <td>${timesheet.billableDays}</td>
+            <td>${timesheet.location}</td>
+            <td>$${timesheet.rate}</td>
+            <td class="invoice-amount">$${parseFloat(timesheet.invoiceAmount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+            <td><span style="background: #d4edda; color: #155724; padding: 0.3rem 0.8rem; border-radius: 12px; font-size: 0.85rem; font-weight: 600;">✓ Approved</span></td>
+            <td>${timesheet.approvedAt || 'N/A'}</td>
+            <td class="invoice-cell">
+                <button class="invoice-btn" onclick="downloadIndividualInvoice(this, 'approved')">📄 Download</button>
+            </td>
+        `;
+    });
+}
+
+// Filter functions for unapproved timesheets
+let unapprovedData = [];
+function applyUnapprovedFilter() {
+    const startDate = document.getElementById('unapprovedFilterStartDate').value;
+    const endDate = document.getElementById('unapprovedFilterEndDate').value;
+    
+    if (!startDate || !endDate) {
+        showPopup('Date Selection Required', 'Please select both start and end dates for filtering.', '📅');
+        return;
+    }
+    
+    const filtered = unapprovedData.filter(timesheet => {
+        if (!timesheet.approvedAt) return false;
+        const approveDate = timesheet.approvedAt.split(' ')[0];
+        return approveDate >= startDate && approveDate <= endDate;
+    });
+    
+    renderUnapprovedTable(filtered);
+}
+
+function clearUnapprovedFilter() {
+    document.getElementById('unapprovedFilterStartDate').value = '';
+    document.getElementById('unapprovedFilterEndDate').value = '';
+    renderUnapprovedTable(unapprovedData);
+}
+
+function renderUnapprovedTable(data) {
+    const unapprovedBody = document.getElementById('unapprovedBody');
+    unapprovedBody.innerHTML = '';
+    
+    data.forEach(timesheet => {
+        const row = unapprovedBody.insertRow();
+        row.innerHTML = `
+            <td>${timesheet.name}</td>
+            <td>${timesheet.approver}</td>
+            <td>${timesheet.billableDays}</td>
+            <td>${timesheet.location}</td>
+            <td>$${timesheet.rate}</td>
+            <td>$${parseFloat(timesheet.invoiceAmount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+            <td><span style="background: #f8d7da; color: #721c24; padding: 0.3rem 0.8rem; border-radius: 12px; font-size: 0.85rem; font-weight: 600;">✗ Unapproved</span></td>
+            <td>${timesheet.approvedAt || 'N/A'}</td>
+            <td style="color: #dc3545; font-weight: 600;">${timesheet.reason || 'Not approved by WPP'}</td>
+        `;
+    });
+}
+
+// Month Picker Functions
+function initializeMonthPicker() {
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('monthPicker').value = currentMonth;
+}
+
+function onMonthChange() {
+    const monthPicker = document.getElementById('monthPicker');
+    const [year, month] = monthPicker.value.split('-');
+    const monthIndex = parseInt(month) - 1;
+    const yearNum = parseInt(year);
+    
+    filterByMonth(monthIndex, yearNum);
+}
+
+function filterByMonth(month, year) {
+    const filtered = allTimesheetData.filter(ts => {
+        if (!ts.submittedAt) return false;
+        const submitDate = new Date(ts.submittedAt);
+        return submitDate.getFullYear() === year && submitDate.getMonth() === month;
+    });
+    
+    timesheetData = filtered;
+    renderTimesheets(filtered);
+    updateCounts();
+}
+
+// Initialize - Load timesheets on page load
+loadPendingTimesheets();
+
+// Auto-refresh every 30 seconds to keep data updated
+setInterval(() => {
+    loadPendingTimesheets();
+}, 30000);
+</script>
+{% endblock %}

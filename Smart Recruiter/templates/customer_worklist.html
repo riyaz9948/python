@@ -1,0 +1,857 @@
+{% extends "base.html" %}
+
+{% block title %}WPP Worklist - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<style>
+.worklist-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.worklist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.5rem;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.worklist-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: white;
+}
+
+.worklist-header .btn {
+    background: white;
+    color: #667eea;
+    border: none;
+    font-weight: 600;
+}
+
+.worklist-header .btn:hover {
+    background: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    border: none;
+    box-shadow: 0 2px 8px rgba(23, 162, 184, 0.2);
+}
+
+.filter-panel {
+    background: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.filter-row {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1.5fr 200px 200px auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.4rem;
+}
+
+.filter-group input,
+.filter-group select {
+    padding: 0.6rem;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    border-color: #667eea;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.date-range-group {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.date-range-group input {
+    flex: 1;
+}
+
+.worklist-table-container {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.worklist-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.worklist-table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.worklist-table th {
+    padding: 0.9rem 0.6rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.worklist-table td {
+    padding: 0.8rem 0.6rem;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: top;
+}
+
+.worklist-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.worklist-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.3rem 0.7rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-wpp-accepted {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-wpp-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-interview-scheduled {
+    background: #e7e3ff;
+    color: #6f42c1;
+}
+
+.status-hired {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.status-final-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-accepted {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.4rem;
+    flex-direction: column;
+}
+
+.action-buttons .btn {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.interview-details {
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.interview-details p {
+    margin: 0.2rem 0;
+}
+
+.text-muted {
+    color: #6c757d;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6c757d;
+}
+
+.paginated-hidden {
+    display: none !important;
+}
+
+.pagination-container {
+    padding: 1.25rem;
+    background: #f8f9fa;
+    border-top: 2px solid #d1d5db;
+}
+
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: #6c757d;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.pagination-buttons button {
+    min-width: 40px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ced4da;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+}
+
+.pagination-buttons button:hover:not(.disabled) {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.pagination-buttons button.btn-primary {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.pagination-buttons button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f8f9fa;
+}
+
+.pagination-buttons span {
+    padding: 0 0.5rem;
+    color: #6c757d;
+}
+</style>
+
+<div class="worklist-page">
+    <div class="worklist-header">
+        <h1>📋 WPP Worklist</h1>
+        <a href="/wpp-portal" class="btn">← Back to Portal</a>
+    </div>
+
+    {% if pending_count > 0 %}
+    <div class="alert alert-info">
+        <strong>🔔 {{ pending_count }} candidate(s) waiting for your review!</strong>
+    </div>
+    {% endif %}
+
+    <div class="filter-panel">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>🔍 Search Candidate</label>
+                <input type="text" id="searchInput" placeholder="Search by name...">
+            </div>
+            <div class="filter-group">
+                <label>Role</label>
+                <select id="roleFilter">
+                    <option value="">All Roles</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="WPP Accepted">WPP Accepted</option>
+                    <option value="WPP Rejected">WPP Rejected</option>
+                    <option value="Interview Scheduled">Interview Scheduled</option>
+                    <option value="Hired">Hired</option>
+                    <option value="Final Rejected">Final Rejected</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>From Date</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="filter-group">
+                <label>To Date</label>
+                <input type="date" id="endDate">
+            </div>
+            <div class="filter-group">
+                <button class="btn btn-secondary" onclick="clearFilters()" style="padding: 0.6rem 1rem; margin-top: 1.5rem;">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="worklist-table-container">
+
+        {% if candidates %}
+        <table class="worklist-table">
+            <thead>
+                <tr>
+                    <th style="width: 11%;">Candidate</th>
+                    <th style="width: 9%;">Role</th>
+                    <th style="width: 7%;">Exp.</th>
+                    <th style="width: 7%;">Profile</th>
+                    <th style="width: 9%;">Status</th>
+                    <th style="width: 14%;">Feedback</th>
+                    <th style="width: 9%;">Rec. Dates</th>
+                    <th style="width: 11%;">Interview</th>
+                    <th style="width: 8%;">Submitted</th>
+                    <th style="width: 6%;">Resume</th>
+                    <th style="width: 9%;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in candidates %}
+                <tr>
+                    <td>{{ candidate.name }}</td>
+                    <td>{{ candidate.role.role_name }}</td>
+                    <td>{{ candidate.experience }}</td>
+                    <td>
+                        {% if candidate.profile_link %}
+                        <a href="{{ candidate.profile_link }}" target="_blank" class="btn btn-link btn-sm" style="font-size: 0.75rem; padding: 0.4rem 0.6rem;">View</a>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ candidate.status.lower().replace(' ', '-') }}">
+                            {{ candidate.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if candidate.feedback %}
+                            <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ candidate.feedback }}">{{ candidate.feedback }}</div>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.interview_date_range_start and candidate.interview_date_range_end %}
+                        <span style="color: #667eea; font-weight: 600; font-size: 0.8rem;">
+                            {{ candidate.interview_date_range_start }}<br>to<br>{{ candidate.interview_date_range_end }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.status == 'Interview Scheduled' %}
+                            <div class="interview-details">
+                                <p><strong>Date:</strong> {{ candidate.interview_date }}</p>
+                                <p><strong>Time:</strong> {{ candidate.interview_time }}</p>
+                                <p><a href="{{ candidate.meeting_link }}" target="_blank" style="font-size: 0.75rem;">🔗 Join</a></p>
+                            </div>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ candidate.submitted_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <a href="/preview-resume/{{ candidate.id }}" class="btn btn-info btn-sm" style="font-size: 0.75rem; padding: 0.4rem 0.6rem;">👁️</a>
+                    </td>
+                    <td>
+                        {% if candidate.status == 'Pending' %}
+                        <div class="action-buttons">
+                            <button class="btn btn-success btn-sm" onclick="openCustomerReviewModal({{ candidate.id }}, 'accept')">✅ Accept</button>
+                            <button class="btn btn-danger btn-sm" onclick="openCustomerReviewModal({{ candidate.id }}, 'reject')">❌ Reject</button>
+                        </div>
+                        {% elif candidate.status == 'WPP Accepted' %}
+                        <span class="status-badge status-accepted">✅ Accepted</span>
+                        {% elif candidate.status == 'WPP Rejected' %}
+                        <span class="status-badge status-rejected">❌ Rejected</span>
+                        {% elif candidate.status == 'Interview Scheduled' %}
+                        <div class="action-buttons">
+                            <button class="btn btn-success btn-sm" onclick="hireCandidateDirectly({{ candidate.id }})">✅ Hire</button>
+                            <button class="btn btn-danger btn-sm" onclick="rejectCandidateDirectly({{ candidate.id }})">❌ Reject</button>
+                        </div>
+                        {% elif candidate.status == 'Hired' %}
+                        <span class="status-badge status-accepted">🎉 Hired - Onboarding Started</span>
+                        {% elif candidate.status == 'Final Rejected' %}
+                        <span class="status-badge status-rejected">❌ Final Rejected</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="pagination-container" id="paginationContainer"></div>
+        
+        {% else %}
+        <div class="empty-state">
+            <p>No candidates submitted yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Populate role filter
+document.addEventListener('DOMContentLoaded', function() {
+    const roleFilter = document.getElementById('roleFilter');
+    const roles = new Set();
+    document.querySelectorAll('.worklist-table tbody tr').forEach(row => {
+        const role = row.cells[1].textContent.trim();
+        roles.add(role);
+    });
+    roles.forEach(role => {
+        const option = document.createElement('option');
+        option.value = role;
+        option.textContent = role;
+        roleFilter.appendChild(option);
+    });
+    
+    // Initialize pagination
+    paginateTable();
+});
+
+// Search and filter functionality
+const searchInput = document.getElementById('searchInput');
+const roleFilter = document.getElementById('roleFilter');
+const statusFilter = document.getElementById('statusFilter');
+const startDateInput = document.getElementById('startDate');
+const endDateInput = document.getElementById('endDate');
+
+if (searchInput) {
+    searchInput.addEventListener('keyup', filterTable);
+}
+if (roleFilter) {
+    roleFilter.addEventListener('change', filterTable);
+}
+if (statusFilter) {
+    statusFilter.addEventListener('change', filterTable);
+}
+if (startDateInput) {
+    startDateInput.addEventListener('change', filterTable);
+}
+if (endDateInput) {
+    endDateInput.addEventListener('change', filterTable);
+}
+
+function filterTable() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const roleValue = roleFilter.value;
+    const statusValue = statusFilter.value;
+    const startDate = startDateInput.value ? new Date(startDateInput.value) : null;
+    const endDate = endDateInput.value ? new Date(endDateInput.value) : null;
+    
+    const rows = document.querySelectorAll('.worklist-table tbody tr');
+    rows.forEach(row => {
+        const name = row.cells[0].textContent.toLowerCase();
+        const role = row.cells[1].textContent;
+        const status = row.cells[3].textContent.trim();
+        const submittedDateStr = row.cells[7].textContent.trim();
+        const submittedDate = new Date(submittedDateStr);
+        
+        const matchesSearch = name.includes(searchTerm);
+        const matchesRole = !roleValue || role === roleValue;
+        const matchesStatus = !statusValue || status === statusValue;
+        
+        let matchesDateRange = true;
+        if (startDate && submittedDate < startDate) {
+            matchesDateRange = false;
+        }
+        if (endDate) {
+            const endOfDay = new Date(endDate);
+            endOfDay.setHours(23, 59, 59, 999);
+            if (submittedDate > endOfDay) {
+                matchesDateRange = false;
+            }
+        }
+        
+        if (matchesSearch && matchesRole && matchesStatus && matchesDateRange) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    
+    paginateTable();
+}
+
+function clearFilters() {
+    searchInput.value = '';
+    roleFilter.value = '';
+    statusFilter.value = '';
+    startDateInput.value = '';
+    endDateInput.value = '';
+    filterTable();
+}
+
+// Pagination
+let currentPage = 1;
+const rowsPerPage = 10;
+
+function paginateTable() {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    // Hide all rows
+    rows.forEach(row => row.classList.add('paginated-hidden'));
+    
+    // Show only current page rows
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    rows.slice(start, end).forEach(row => row.classList.remove('paginated-hidden'));
+    
+    // Update pagination controls
+    updatePaginationControls(totalPages, rows.length);
+}
+
+function updatePaginationControls(totalPages, totalRows) {
+    const container = document.getElementById('paginationContainer');
+    if (!container || totalRows === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '<div class="pagination">';
+    html += `<span class="pagination-info">Showing ${Math.min((currentPage - 1) * rowsPerPage + 1, totalRows)} to ${Math.min(currentPage * rowsPerPage, totalRows)} of ${totalRows} entries</span>`;
+    html += '<div class="pagination-buttons">';
+    
+    // Previous button
+    html += `<button class="btn btn-sm ${currentPage === 1 ? 'disabled' : ''}" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
+    
+    // Page numbers
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+            html += `<button class="btn btn-sm ${i === currentPage ? 'btn-primary' : ''}" onclick="changePage(${i})">${i}</button>`;
+        } else if (i === currentPage - 3 || i === currentPage + 3) {
+            html += '<span>...</span>';
+        }
+    }
+    
+    // Next button
+    html += `<button class="btn btn-sm ${currentPage === totalPages ? 'disabled' : ''}" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
+    
+    html += '</div></div>';
+    container.innerHTML = html;
+}
+
+function changePage(page) {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    if (page < 1 || page > totalPages) return;
+    
+    currentPage = page;
+    paginateTable();
+}
+</script>
+
+<style>
+.search-filter-container {
+    margin-bottom: 2rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    flex: 2;
+    min-width: 300px;
+}
+
+.filter-box {
+    flex: 3;
+    display: flex;
+    gap: 1rem;
+}
+
+.filter-box select {
+    flex: 1;
+}
+
+.paginated-hidden {
+    display: none !important;
+}
+
+.pagination-container {
+    margin-top: 2rem;
+}
+
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.pagination-buttons button {
+    min-width: 40px;
+}
+
+.pagination-buttons button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination-buttons span {
+    padding: 0 0.5rem;
+    color: #666;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.action-buttons .btn {
+    white-space: nowrap;
+}
+</style>
+
+<!-- Customer Review Modal (Initial Screening - No Rating) -->
+<div id="customerReviewModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="customerReviewTitle">Initial Screening</h2>
+            <span class="close" onclick="closeCustomerReviewModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="customerReviewForm">
+                <input type="hidden" id="reviewCandidateId">
+                <input type="hidden" id="reviewAction">
+                
+                <div class="form-group">
+                    <label for="customerFeedback">Feedback</label>
+                    <textarea id="customerFeedback" class="form-control" rows="4" 
+                              placeholder="Provide feedback about the candidate's resume and qualifications..." required></textarea>
+                </div>
+                
+                <div id="interviewDateRangeSection" style="display: none;">
+                    <div class="form-group">
+                        <label for="interviewDateRangeStart">Recommend Interview Start Date</label>
+                        <input type="date" id="interviewDateRangeStart" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="interviewDateRangeEnd">Recommend Interview End Date</label>
+                        <input type="date" id="interviewDateRangeEnd" class="form-control">
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeCustomerReviewModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Customer Review Modal
+function openCustomerReviewModal(candidateId, action) {
+    document.getElementById('reviewCandidateId').value = candidateId;
+    document.getElementById('reviewAction').value = action;
+    document.getElementById('customerReviewTitle').textContent = 
+        action === 'accept' ? 'Accept Candidate' : 'Reject Candidate';
+    
+    // Show/hide interview date range based on action
+    const dateRangeSection = document.getElementById('interviewDateRangeSection');
+    const startDateInput = document.getElementById('interviewDateRangeStart');
+    const endDateInput = document.getElementById('interviewDateRangeEnd');
+    
+    if (action === 'accept') {
+        dateRangeSection.style.display = 'block';
+        
+        // Set default date range: 3 days from now (always recalculate)
+        const today = new Date();
+        const startDate = new Date(today);
+        startDate.setDate(today.getDate() + 3); // 3 days from now
+        const endDate = new Date(startDate);
+        endDate.setDate(startDate.getDate() + 2); // 2 days after start (total 3 day range)
+        
+        startDateInput.value = startDate.toISOString().split('T')[0];
+        endDateInput.value = endDate.toISOString().split('T')[0];
+        
+        // Make fields required when accepting
+        startDateInput.setAttribute('required', 'required');
+        endDateInput.setAttribute('required', 'required');
+    } else {
+        dateRangeSection.style.display = 'none';
+        
+        // Remove required attribute when rejecting
+        startDateInput.removeAttribute('required');
+        endDateInput.removeAttribute('required');
+        
+        // Clear values
+        startDateInput.value = '';
+        endDateInput.value = '';
+    }
+    
+    document.getElementById('customerReviewModal').style.display = 'block';
+}
+
+function closeCustomerReviewModal() {
+    document.getElementById('customerReviewModal').style.display = 'none';
+    document.getElementById('customerReviewForm').reset();
+}
+
+document.getElementById('customerReviewForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const candidateId = document.getElementById('reviewCandidateId').value;
+    const action = document.getElementById('reviewAction').value;
+    const feedback = document.getElementById('customerFeedback').value;
+    const interview_date_range_start = document.getElementById('interviewDateRangeStart').value;
+    const interview_date_range_end = document.getElementById('interviewDateRangeEnd').value;
+    
+    try {
+        const response = await fetch(`/api/customer-review/${candidateId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ action, feedback, interview_date_range_start, interview_date_range_end })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            closeCustomerReviewModal();
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+// Direct Hire/Reject without feedback
+async function hireCandidateDirectly(candidateId) {
+    try {
+        const response = await fetch(`/api/final-review/${candidateId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ action: 'accept', rating: 5, feedback: '' })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+async function rejectCandidateDirectly(candidateId) {
+    try {
+        const response = await fetch(`/api/final-review/${candidateId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ action: 'reject', rating: 1, feedback: '' })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Close modal when clicking outside
+window.addEventListener('click', function(event) {
+    const modal = document.getElementById('customerReviewModal');
+    if (event.target == modal) {
+        closeCustomerReviewModal();
+    }
+});
+</script>
+{% endblock %}

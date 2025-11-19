@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}WPP Portal - SmartOnboarding{% endblock %}
+
+{% block body_class %}customer-dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>WPP Portal</h1>
+        <div class="header-actions">
+            <button class="btn btn-primary" onclick="openAddRoleModal()">Add New Role</button>
+            <a href="/customer-worklist" class="btn btn-secondary">View Worklist</a>
+        </div>
+    </div>
+
+    <div class="roles-grid">
+        {% for role in roles %}
+        <div class="role-card">
+            <div class="role-image">
+                <div class="role-icon">{{ get_role_icon(role.role_name) }}</div>
+            </div>
+            <div class="role-content">
+                <h3>{{ role.role_name }}</h3>
+                <p class="role-positions">{{ role.positions }} Position(s)</p>
+                <div class="role-actions">
+                    <a href="/role/{{ role.role_name }}" class="btn btn-primary btn-sm">New Hire</a>
+                    <a href="/submissions/{{ role.id }}?view=wpp" class="btn btn-secondary btn-sm" id="submissions-btn-{{ role.id }}">
+                        Submissions <span class="notification-badge" id="submission-count-{{ role.id }}">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+// Load submission counts for each role
+document.addEventListener('DOMContentLoaded', function() {
+    {% for role in roles %}
+    fetch('/api/role-submissions/{{ role.id }}')
+        .then(response => response.json())
+        .then(data => {
+            const badge = document.getElementById('submission-count-{{ role.id }}');
+            if (badge && data.count > 0) {
+                badge.textContent = data.count;
+                badge.style.display = 'inline-block';
+            }
+        })
+        .catch(error => console.error('Error loading submission count:', error));
+    {% endfor %}
+});
+</script>
+</div>
+
+<!-- Add New Role Modal -->
+<div id="addRoleModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add New Role</h2>
+            <span class="close" onclick="closeAddRoleModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="addRoleForm">
+                <div class="form-group">
+                    <label for="newRoleName">Role Name</label>
+                    <input type="text" id="newRoleName" name="role_name" class="form-control" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Role</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeAddRoleModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openAddRoleModal() {
+    document.getElementById('addRoleModal').style.display = 'block';
+}
+
+function closeAddRoleModal() {
+    document.getElementById('addRoleModal').style.display = 'none';
+    document.getElementById('addRoleForm').reset();
+}
+
+document.getElementById('addRoleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const roleName = document.getElementById('newRoleName').value;
+    
+    try {
+        const response = await fetch('/api/add-new-role', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ role_name: roleName })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(data.message);
+            closeAddRoleModal();
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        alert('Error adding role: ' + error.message);
+    }
+});
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('addRoleModal');
+    if (event.target == modal) {
+        closeAddRoleModal();
+    }
+}
+</script>
+{% endblock %}

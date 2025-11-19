@@ -1,0 +1,841 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - WPP Media Resource Onboarding{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.workflow-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f8f9fa 0%, #e9ecef 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.workflow-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.5rem;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.workflow-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: white;
+}
+
+.workflow-header .btn {
+    background: white;
+    color: #667eea;
+    border: none;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.workflow-header .btn:hover {
+    background: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+/* Professional Date Filter */
+.date-filter-panel {
+    background: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.date-filter-header {
+    display: none;
+}
+
+.date-filter-controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+}
+
+.date-filter-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #495057;
+    margin-right: auto;
+}
+
+.date-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.date-input-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #495057;
+    white-space: nowrap;
+    margin: 0;
+}
+
+.date-input-group input {
+    width: 160px;
+    padding: 0.6rem;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.date-input-group input:focus {
+    border-color: #667eea;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.date-filter-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.date-filter-actions .btn {
+    padding: 0.6rem 1.5rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-apply {
+    background: #667eea;
+    color: white;
+}
+
+.btn-apply:hover {
+    background: #5568d3;
+    transform: translateY(-1px);
+}
+
+.btn-clear {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-clear:hover {
+    background: #5a6268;
+}
+
+/* KPI Cards */
+.kpi-section {
+    margin-bottom: 2rem;
+}
+
+.kpi-section h2 {
+    font-size: 1.5rem;
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.kpi-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border-left: 5px solid;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+    border-radius: 50%;
+    transform: translate(30%, -30%);
+}
+
+.kpi-card.kpi-respond {
+    border-left-color: #667eea;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+}
+
+.kpi-card.kpi-provide {
+    border-left-color: #28a745;
+    background: linear-gradient(135deg, #ffffff 0%, #f0fff4 100%);
+}
+
+.kpi-card.kpi-staff {
+    border-left-color: #ffc107;
+    background: linear-gradient(135deg, #ffffff 0%, #fffbf0 100%);
+}
+
+.kpi-card.kpi-quality {
+    border-left-color: #17a2b8;
+    background: linear-gradient(135deg, #ffffff 0%, #f0fcff 100%);
+}
+
+.kpi-card.kpi-conversion {
+    border-left-color: #dc3545;
+    background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+}
+
+.kpi-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.kpi-icon {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.kpi-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #495057;
+    line-height: 1.3;
+}
+
+.kpi-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    line-height: 1;
+}
+
+.kpi-respond .kpi-value { color: #667eea; }
+.kpi-provide .kpi-value { color: #28a745; }
+.kpi-staff .kpi-value { color: #ffc107; }
+.kpi-quality .kpi-value { color: #17a2b8; }
+.kpi-conversion .kpi-value { color: #dc3545; }
+
+.kpi-description {
+    font-size: 0.8rem;
+    color: #6c757d;
+    line-height: 1.4;
+    margin-top: 0.5rem;
+    display: none;
+}
+
+.kpi-formula {
+    font-size: 0.75rem;
+    color: #868e96;
+    font-style: italic;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(0,0,0,0.05);
+    display: none;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
+}
+
+.stat-icon {
+    font-size: 2.5rem;
+    line-height: 1;
+}
+
+.stat-content h3 {
+    margin: 0 0 0.3rem 0;
+    font-size: 0.85rem;
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.stat-number {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #333;
+}
+
+/* Pipeline Section */
+.pipeline-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.pipeline-section h2 {
+    margin: 0 0 1.5rem 0;
+    color: #333;
+    font-size: 1.3rem;
+}
+
+.pipeline-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+.pipeline-stage {
+    flex: 1;
+    min-width: 140px;
+}
+
+.pipeline-stage-header {
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.pipeline-stage-header h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.pipeline-count {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.stage-pending {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    color: #856404;
+}
+
+.stage-accepted {
+    background: linear-gradient(135deg, #d4edda 0%, #a8e6cf 100%);
+    color: #155724;
+}
+
+.stage-interview {
+    background: linear-gradient(135deg, #e7e3ff 0%, #d4c5f9 100%);
+    color: #6f42c1;
+}
+
+.stage-finalized {
+    background: linear-gradient(135deg, #d1ecf1 0%, #a8dadc 100%);
+    color: #0c5460;
+}
+
+.stage-rejected {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5b7b1 100%);
+    color: #721c24;
+}
+
+.pipeline-arrow {
+    font-size: 1.5rem;
+    color: #667eea;
+    font-weight: 700;
+}
+
+.pipeline-rejected {
+    display: inline-block;
+    margin-left: 1rem;
+}
+
+.pipeline-rejected .pipeline-stage-header {
+    min-width: 140px;
+    padding: 1rem;
+}
+
+/* Role Stats Section */
+.role-stats-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.role-stats-section h2 {
+    margin: 0 0 1.5rem 0;
+    color: #333;
+    font-size: 1.3rem;
+}
+
+.role-stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.role-stats-table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.role-stats-table th {
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.8rem;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.role-stats-table td {
+    padding: 0.75rem 0.5rem;
+    border: 1px solid #e9ecef;
+    text-align: center;
+}
+
+.role-stats-table tbody tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.role-stats-table tbody tr:hover {
+    background: #e7f3ff;
+}
+
+.role-name-cell {
+    text-align: left !important;
+    font-weight: 600;
+    color: #667eea;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.badge-success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.badge-danger {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.badge-warning {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.badge-info {
+    background: #e7e3ff;
+    color: #6f42c1;
+}
+
+.badge-dark {
+    background: #dc3545;
+    color: white;
+}
+
+.badge-primary {
+    background: #28a745;
+    color: white;
+}
+
+/* Analytics Section */
+.analytics-section {
+    margin-bottom: 2rem;
+}
+
+.analytics-section h2 {
+    margin: 0 0 1.5rem 0;
+    color: #333;
+    font-size: 1.3rem;
+    text-align: center;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.chart-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+    max-height: 350px;
+}
+
+.chart-card h3 {
+    margin: 0 0 0.75rem 0;
+    color: #667eea;
+    font-size: 1rem;
+    font-weight: 600;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="workflow-page">
+    <div class="workflow-header">
+        <h1>📊 Analytics Dashboard</h1>
+        <a href="javascript:history.back()" class="btn">← Back to Home</a>
+    </div>
+
+    <!-- Professional Date Filter -->
+    <div class="date-filter-panel">
+        <div class="date-filter-controls">
+            <span class="date-filter-label">Select Hire Requests Raised Date Range</span>
+            <div class="date-input-group">
+                <label>Start Date</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="date-input-group">
+                <label>End Date</label>
+                <input type="date" id="endDate">
+            </div>
+            <div class="date-filter-actions">
+                <button class="btn btn-apply" onclick="applyDateFilter()">Apply Filter</button>
+                <button class="btn btn-clear" onclick="clearDateFilter()">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards Section -->
+    <div class="kpi-section">
+        <h2>📊 Key Performance Indicators</h2>
+        <div class="kpi-grid">
+            <!-- Time to Respond KPI -->
+            <div class="kpi-card kpi-respond">
+                <div class="kpi-header">
+                    <div class="kpi-icon">⚡</div>
+                    <div class="kpi-title">Time to Respond</div>
+                </div>
+                <div class="kpi-value" id="kpiRespond">{{ kpi_time_to_respond }}%</div>
+                <div class="kpi-description">Hire requests acknowledged within 24 hours</div>
+                <div class="kpi-formula">Formula: (Acknowledged within 24hrs / Total Requests) × 100</div>
+            </div>
+
+            <!-- Time to Provide KPI -->
+            <div class="kpi-card kpi-provide">
+                <div class="kpi-header">
+                    <div class="kpi-icon">📋</div>
+                    <div class="kpi-title">Time to Provide</div>
+                </div>
+                <div class="kpi-value" id="kpiProvide">{{ kpi_time_to_provide }}%</div>
+                <div class="kpi-description">Positions filled with 1-3 candidates within 10 days</div>
+                <div class="kpi-formula">Formula: (Positions filled within 10 days / Total Positions) × 100</div>
+            </div>
+
+            <!-- Time to Staff KPI -->
+            <div class="kpi-card kpi-staff">
+                <div class="kpi-header">
+                    <div class="kpi-icon">👔</div>
+                    <div class="kpi-title">Time to Staff</div>
+                </div>
+                <div class="kpi-value" id="kpiStaff">{{ kpi_time_to_staff }}%</div>
+                <div class="kpi-description">Selected associates who start work within 8 weeks</div>
+                <div class="kpi-formula">Formula: (Started within 8 weeks / Total Selected) × 100</div>
+            </div>
+
+            <!-- Profile Quality KPI -->
+            <div class="kpi-card kpi-quality">
+                <div class="kpi-header">
+                    <div class="kpi-icon">✨</div>
+                    <div class="kpi-title">Profile Quality</div>
+                </div>
+                <div class="kpi-value" id="kpiQuality">{{ kpi_profile_quality }}%</div>
+                <div class="kpi-description">Resumes accepted vs submitted</div>
+                <div class="kpi-formula">Formula: (Resumes Accepted / Resumes Submitted) × 100</div>
+            </div>
+
+            <!-- Conversion Rate KPI -->
+            <div class="kpi-card kpi-conversion">
+                <div class="kpi-header">
+                    <div class="kpi-icon">🎯</div>
+                    <div class="kpi-title">Conversion Rate</div>
+                </div>
+                <div class="kpi-value" id="kpiConversion">{{ kpi_conversion_rate }}%</div>
+                <div class="kpi-description">Candidates accepted after interview</div>
+                <div class="kpi-formula">Formula: (Candidates Accepted / Candidates Interviewed) × 100</div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Role-wise Statistics -->
+    <div class="role-stats-section">
+        <h2>Role-wise Statistics</h2>
+        <div style="overflow-x: auto;">
+            <table class="role-stats-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2">Role</th>
+                        <th rowspan="2">Hire<br>Requests</th>
+                        <th rowspan="2">Submitted<br>Candidates</th>
+                        <th colspan="2">Initial Screening</th>
+                        <th colspan="2">Interview</th>
+                        <th colspan="2">Hiring Status</th>
+                    </tr>
+                    <tr>
+                        <th>Accepted</th>
+                        <th>Rejected</th>
+                        <th>Pending</th>
+                        <th>Scheduled</th>
+                        <th>Rejected</th>
+                        <th>Hired</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in role_stats %}
+                    <tr>
+                        <td class="role-name-cell">{{ stat.role_name }}</td>
+                        <td><strong>{{ stat.hire_requests }}</strong></td>
+                        <td><strong>{{ stat.total }}</strong></td>
+                        <td><span class="badge badge-success">{{ stat.wpp_accepted }}</span></td>
+                        <td><span class="badge badge-danger">{{ stat.wpp_rejected }}</span></td>
+                        <td><span class="badge badge-warning">{{ stat.pending }}</span></td>
+                        <td><span class="badge badge-info">{{ stat.interview_scheduled }}</span></td>
+                        <td><span class="badge badge-dark">{{ stat.final_rejected }}</span></td>
+                        <td><span class="badge badge-primary">{{ stat.hired }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Analytics Dashboard (Moved to Last) -->
+    <div class="analytics-section">
+        <h2>📈 Analytics Dashboard</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Candidate Status Distribution</h3>
+                <div style="height: 250px;">
+                    <canvas id="hiringTrendsChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>Overall Success Rate</h3>
+                <div style="height: 250px;">
+                    <canvas id="acceptanceRatesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Date Filter Functions
+function applyDateFilter() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    
+    if (!startDate || !endDate) {
+        alert('Please select both start and end dates');
+        return;
+    }
+    
+    if (startDate > endDate) {
+        alert('Start date must be before end date');
+        return;
+    }
+    
+    window.location.href = `/workflow?start_date=${startDate}&end_date=${endDate}`;
+}
+
+function clearDateFilter() {
+    window.location.href = '/workflow';
+}
+
+// Set default dates to current month
+const today = new Date();
+const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+// Format dates as YYYY-MM-DD
+const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Set date inputs - use URL parameters if exist, otherwise use defaults
+const urlParams = new URLSearchParams(window.location.search);
+const startDate = urlParams.get('start_date');
+const endDate = urlParams.get('end_date');
+
+document.getElementById('startDate').value = startDate || formatDate(firstDayOfMonth);
+document.getElementById('endDate').value = endDate || formatDate(today);
+
+// Hiring Trends Chart
+const hiringTrendsCtx = document.getElementById('hiringTrendsChart').getContext('2d');
+new Chart(hiringTrendsCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Pending', 'Accepted', 'Rejected', 'Interview', 'Hired', 'Final Rejected'],
+        datasets: [{
+            label: 'Number of Candidates',
+            data: [{{ pending }}, {{ wpp_accepted }}, {{ wpp_rejected }}, {{ interview_scheduled }}, {{ hired }}, {{ final_rejected }}],
+            backgroundColor: [
+                'rgba(255, 206, 86, 0.7)',
+                'rgba(75, 192, 192, 0.7)',
+                'rgba(255, 99, 132, 0.7)',
+                'rgba(111, 66, 193, 0.7)',
+                'rgba(40, 167, 69, 0.7)',
+                'rgba(220, 53, 69, 0.7)'
+            ],
+            borderColor: [
+                'rgba(255, 206, 86, 1)',
+                'rgba(75, 192, 192, 1)',
+                'rgba(255, 99, 132, 1)',
+                'rgba(111, 66, 193, 1)',
+                'rgba(40, 167, 69, 1)',
+                'rgba(220, 53, 69, 1)'
+            ],
+            borderWidth: 2,
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1,
+                    font: {
+                        size: 10
+                    }
+                }
+            },
+            x: {
+                ticks: {
+                    font: {
+                        size: 9
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Acceptance Rates Chart
+const totalCandidates = {{ total_candidates }};
+const acceptanceRate = totalCandidates > 0 ? ({{ hired }} / totalCandidates * 100).toFixed(1) : 0;
+
+const acceptanceRatesCtx = document.getElementById('acceptanceRatesChart').getContext('2d');
+new Chart(acceptanceRatesCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Hired', 'Rejected', 'In Progress'],
+        datasets: [{
+            data: [{{ hired }}, {{ wpp_rejected + final_rejected }}, {{ pending + wpp_accepted + interview_scheduled }}],
+            backgroundColor: [
+                'rgba(40, 167, 69, 0.8)',
+                'rgba(220, 53, 69, 0.8)',
+                'rgba(255, 193, 7, 0.8)'
+            ],
+            borderColor: [
+                'rgba(40, 167, 69, 1)',
+                'rgba(220, 53, 69, 1)',
+                'rgba(255, 193, 7, 1)'
+            ],
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    font: {
+                        size: 10
+                    },
+                    padding: 10
+                }
+            },
+            title: {
+                display: true,
+                text: `Success Rate: ${acceptanceRate}%`,
+                font: {
+                    size: 12,
+                    weight: 'bold'
+                },
+                padding: {
+                    bottom: 8
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const label = context.label || '';
+                        const value = context.parsed || 0;
+                        const percentage = totalCandidates > 0 ? (value / totalCandidates * 100).toFixed(1) : 0;
+                        return `${label}: ${value} (${percentage}%)`;
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Home - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<style>
+body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+</style>
+<div class="hero-section">
+    <div class="hero-content">
+        <h1 class="hero-title">Welcome to WPP Media Resource Onboarding</h1>
+        <p class="hero-subtitle">Streamline your hiring process with our intelligent platform</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🏢</div>
+            <h3>WPP Portal</h3>
+            <p>Manage job roles and review candidates efficiently</p>
+            <a href="/wpp-login" class="btn btn-primary">Login to WPP Portal</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">💼</div>
+            <h3>TCS Portal</h3>
+            <p>Submit candidates and track applications seamlessly</p>
+            <a href="/tcs-login" class="btn btn-primary">Login to TCS Portal</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

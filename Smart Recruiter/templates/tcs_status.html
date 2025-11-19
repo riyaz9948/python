@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+
+{% block title %}TCS Status Dashboard - WPP Media Resource Onboarding{% endblock %}
+
+{% block content %}
+<style>
+.tcs-status-page {
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: linear-gradient(to bottom, #f0f2f5 0%, #e4e7eb 100%);
+    min-height: calc(100vh - 60px);
+}
+
+.tcs-status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.5rem;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.tcs-status-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: white;
+}
+
+.tcs-status-header .btn {
+    background: white;
+    color: #667eea;
+    border: none;
+    font-weight: 600;
+}
+
+.tcs-status-header .btn:hover {
+    background: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+.search-filter-container {
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    flex: 2;
+    min-width: 300px;
+}
+
+.filter-box {
+    flex: 3;
+    display: flex;
+    gap: 1rem;
+}
+
+.filter-box select {
+    flex: 1;
+}
+
+.status-table-container {
+    background: white;
+    border-radius: 10px;
+    overflow-x: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.worklist-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1200px;
+}
+
+.worklist-table th {
+    background: #667eea;
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #5568d3;
+    white-space: nowrap;
+}
+
+.worklist-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.worklist-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.worklist-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.status-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-wpp-accepted {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-wpp-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-interview-scheduled {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.status-hired {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-final-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.interview-details {
+    font-size: 0.85rem;
+}
+
+.interview-details p {
+    margin: 0.25rem 0;
+}
+
+.text-muted {
+    color: #999;
+}
+
+.paginated-hidden {
+    display: none !important;
+}
+
+.pagination-container {
+    padding: 1.25rem;
+    background: #f8f9fa;
+    border-top: 2px solid #d1d5db;
+}
+
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: #666;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.pagination-buttons button {
+    min-width: 40px;
+}
+
+.pagination-buttons button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination-buttons span {
+    padding: 0 0.5rem;
+    color: #666;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 2px solid #d1d5db;
+}
+
+.empty-state p {
+    color: #666;
+    font-size: 1.1rem;
+}
+</style>
+
+<div class="tcs-status-page">
+    <div class="tcs-status-header">
+        <h1>📊 TCS Status Dashboard</h1>
+        <a href="/tcs-portal" class="btn">← Back to TCS Portal</a>
+    </div>
+    
+    <!-- Single Line Filter Container -->
+    <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search Candidate" style="flex: 1; min-width: 200px;">
+            
+            <select id="roleFilter" class="form-control" style="flex: 0.8; min-width: 150px;">
+                <option value="">All Roles</option>
+            </select>
+            
+            <select id="statusFilter" class="form-control" style="flex: 0.8; min-width: 150px;">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="WPP Accepted">WPP Accepted</option>
+                <option value="WPP Rejected">WPP Rejected</option>
+                <option value="Interview Scheduled">Interview Scheduled</option>
+                <option value="Interview Rescheduled">Interview Rescheduled</option>
+                <option value="Hired">Hired</option>
+                <option value="Final Rejected">Final Rejected</option>
+            </select>
+            
+            <input type="date" id="startDate" class="form-control" placeholder="From Date" style="flex: 0.6; min-width: 140px;">
+            
+            <input type="date" id="endDate" class="form-control" placeholder="To Date" style="flex: 0.6; min-width: 140px;">
+            
+            <button class="btn btn-secondary" onclick="clearFilters()" style="white-space: nowrap;">Clear All</button>
+        </div>
+    </div>
+
+    {% if candidates %}
+    <div class="status-table-container">
+        <table class="worklist-table">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Role</th>
+                    <th>Experience</th>
+                    <th>Profile Link</th>
+                    <th>Status</th>
+                    <th>Feedback</th>
+                    <th>Recommended Interview Dates</th>
+                    <th>Interview Details</th>
+                    <th>Submitted Date</th>
+                    <th>SLA (Days)</th>
+                    <th>SLA (Weekdays)</th>
+                    <th>Resume</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in candidates %}
+                <tr>
+                    <td><strong>{{ candidate.name }}</strong></td>
+                    <td>{{ candidate.role.role_name }}</td>
+                    <td>{{ candidate.experience }}</td>
+                    <td>
+                        {% if candidate.profile_link %}
+                        <a href="{{ candidate.profile_link }}" target="_blank" class="btn btn-link btn-sm">View Profile</a>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ candidate.status.lower().replace(' ', '-') }}">
+                            {{ candidate.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if candidate.feedback %}
+                            {{ candidate.feedback }}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.interview_date_range_start and candidate.interview_date_range_end %}
+                        <span style="color: #667eea; font-weight: 600;">
+                            {{ candidate.interview_date_range_start }} to {{ candidate.interview_date_range_end }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.status == 'Interview Scheduled' or candidate.status == 'Interview Rescheduled' %}
+                            <div class="interview-details">
+                                <p><strong>Date:</strong> {{ candidate.interview_date }}</p>
+                                <p><strong>Time:</strong> {{ candidate.interview_time }} {{ candidate.interview_timezone }}</p>
+                                <p><strong>Link:</strong> 
+                                    <a href="{{ candidate.meeting_link }}" target="_blank">Join Meeting</a>
+                                </p>
+                                {% if candidate.status == 'Interview Rescheduled' %}
+                                <p style="color: #ff9800; font-weight: 600;">🔄 Rescheduled</p>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ candidate.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if candidate.status == 'Hired' and candidate.hire and candidate.hire.acknowledgement_time and candidate.hired_at %}
+                            {{ calculate_sla_days(candidate.hire.acknowledgement_time, candidate.hired_at) }}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.status == 'Hired' and candidate.hire and candidate.hire.acknowledgement_time and candidate.hired_at %}
+                            {{ calculate_sla_weekdays(candidate.hire.acknowledgement_time, candidate.hired_at) }}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/preview-resume/{{ candidate.id }}" class="btn btn-info btn-sm">👁️ Preview</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="pagination-container" id="paginationContainer"></div>
+    </div>
+    
+    {% else %}
+    <div class="empty-state">
+        <p>📊 No candidates submitted yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Populate role filter
+document.addEventListener('DOMContentLoaded', function() {
+    const roleFilter = document.getElementById('roleFilter');
+    const roles = new Set();
+    document.querySelectorAll('.worklist-table tbody tr').forEach(row => {
+        const role = row.cells[1].textContent.trim();
+        roles.add(role);
+    });
+    roles.forEach(role => {
+        const option = document.createElement('option');
+        option.value = role;
+        option.textContent = role;
+        roleFilter.appendChild(option);
+    });
+    
+    // Initialize pagination
+    paginateTable();
+});
+
+// Search and filter functionality
+const searchInput = document.getElementById('searchInput');
+const roleFilter = document.getElementById('roleFilter');
+const statusFilter = document.getElementById('statusFilter');
+
+if (searchInput) {
+    searchInput.addEventListener('keyup', filterTable);
+}
+if (roleFilter) {
+    roleFilter.addEventListener('change', filterTable);
+}
+if (statusFilter) {
+    statusFilter.addEventListener('change', filterTable);
+}
+
+function filterTable() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const roleValue = roleFilter.value;
+    const statusValue = statusFilter.value;
+    
+    const rows = document.querySelectorAll('.worklist-table tbody tr');
+    rows.forEach(row => {
+        const name = row.cells[0].textContent.toLowerCase();
+        const role = row.cells[1].textContent;
+        const status = row.cells[3].textContent.trim();
+        
+        const matchesSearch = name.includes(searchTerm);
+        const matchesRole = !roleValue || role === roleValue;
+        const matchesStatus = !statusValue || status === statusValue;
+        
+        if (matchesSearch && matchesRole && matchesStatus) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    
+    paginateTable();
+}
+
+function clearFilters() {
+    searchInput.value = '';
+    roleFilter.value = '';
+    statusFilter.value = '';
+    document.getElementById('startDate').value = '';
+    document.getElementById('endDate').value = '';
+    
+    // Reset to current month view
+    window.location.href = '/tcs-status';
+}
+
+// Pagination
+let currentPage = 1;
+const rowsPerPage = 10;
+
+function paginateTable() {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    // Hide all rows
+    rows.forEach(row => row.classList.add('paginated-hidden'));
+    
+    // Show only current page rows
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    rows.slice(start, end).forEach(row => row.classList.remove('paginated-hidden'));
+    
+    // Update pagination controls
+    updatePaginationControls(totalPages, rows.length);
+}
+
+function updatePaginationControls(totalPages, totalRows) {
+    const container = document.getElementById('paginationContainer');
+    if (!container || totalRows === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '<div class="pagination">';
+    html += `<span class="pagination-info">Showing ${Math.min((currentPage - 1) * rowsPerPage + 1, totalRows)} to ${Math.min(currentPage * rowsPerPage, totalRows)} of ${totalRows} entries</span>`;
+    html += '<div class="pagination-buttons">';
+    
+    // Previous button
+    html += `<button class="btn btn-sm ${currentPage === 1 ? 'disabled' : ''}" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
+    
+    // Page numbers
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+            html += `<button class="btn btn-sm ${i === currentPage ? 'btn-primary' : ''}" onclick="changePage(${i})">${i}</button>`;
+        } else if (i === currentPage - 3 || i === currentPage + 3) {
+            html += '<span>...</span>';
+        }
+    }
+    
+    // Next button
+    html += `<button class="btn btn-sm ${currentPage === totalPages ? 'disabled' : ''}" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
+    
+    html += '</div></div>';
+    container.innerHTML = html;
+}
+
+function changePage(page) {
+    const table = document.querySelector('.worklist-table tbody');
+    if (!table) return;
+    
+    const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    
+    if (page < 1 || page > totalPages) return;
+    
+    currentPage = page;
+    paginateTable();
+}
+
+// Date range filter functions - auto-apply when both dates are selected
+function applyDateFilter() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    
+    if (!startDate || !endDate) {
+        return; // Don't apply if both dates aren't selected
+    }
+    
+    if (startDate > endDate) {
+        alert('Start date cannot be after end date');
+        return;
+    }
+    
+    window.location.href = `/tcs-status?start_date=${startDate}&end_date=${endDate}`;
+}
+
+// Set date inputs from backend on page load and attach change listeners
+document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    
+    {% if start_date %}
+    startDateInput.value = '{{ start_date }}';
+    {% endif %}
+    {% if end_date %}
+    endDateInput.value = '{{ end_date }}';
+    {% endif %}
+    
+    // Auto-apply when both dates are selected
+    startDateInput.addEventListener('change', function() {
+        if (endDateInput.value) {
+            applyDateFilter();
+        }
+    });
+    
+    endDateInput.addEventListener('change', function() {
+        if (startDateInput.value) {
+            applyDateFilter();
+        }
+    });
+});
+</script>
+{% endblock %}
